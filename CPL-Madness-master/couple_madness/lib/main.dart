@@ -1,81 +1,137 @@
-import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'config/supabase_config.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'models/app_models.dart';
+import 'presentation/auth_screen.dart';
+import 'presentation/chat_screen.dart';
+import 'presentation/couple_level_screen.dart';
+import 'presentation/home_screen.dart';
+import 'presentation/notifications_screen.dart';
+import 'presentation/partner_connection_screen.dart';
+import 'presentation/profile_screen.dart';
+import 'presentation/todays_plans_screen.dart';
+import 'state/app_state.dart';
+import 'theme/app_theme.dart';
+import 'widgets/app_navigation.dart';
+import 'widgets/pin_lock_screen.dart';
 
-
-import '../core/app_export.dart';
-import '../widgets/custom_error_widget.dart';
-import 'package:flutter/foundation.dart';
-import 'services/supabase_service.dart';
-
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Initialize Supabase
-  try {
-    await SupabaseService.initialize(
-      url: SupabaseConfig.url,
-      anonKey: SupabaseConfig.anonKey,
-    );
-  } catch (e) {
-    debugPrint('Failed to initialize Supabase: $e');
-  }
-
-  bool hasShownError = false;
-
-  // 🚨 CRITICAL: Custom error handling - DO NOT REMOVE
-  ErrorWidget.builder = (FlutterErrorDetails details) {
-    if (!hasShownError) {
-      hasShownError = true;
-
-      // Reset flag after 3 seconds to allow error widget on new screens
-      Future.delayed(Duration(seconds: 5), () {
-        hasShownError = false;
-      });
-
-      return CustomErrorWidget(errorDetails: details);
-    }
-    return SizedBox.shrink();
-  };
-
-  // 🚨 CRITICAL: Device orientation lock - DO NOT REMOVE
-  Future.wait([
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
-  ]).then((value) {
-    runApp(MyApp());
-  });
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AppState(),
+      child: const CoupleMadnessApp(),
+    ),
+  );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class CoupleMadnessApp extends StatelessWidget {
+  const CoupleMadnessApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Sizer(
-      builder: (context, orientation, screenType) {
-        return MaterialApp(
-          title: 'couplemadness',
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: ThemeMode.light,
-          // 🚨 CRITICAL: NEVER REMOVE OR MODIFY
-          builder: (context, child) {
-            return MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(1.0)),
-              child: child!,
-            );
-          },
-          // 🚨 END CRITICAL SECTION
-          debugShowCheckedModeBanner: false,
-          onGenerateRoute: AppRoutes.generateRoute,
-          // Check if user already has a valid session - skip login if so
-          initialRoute: SupabaseService.instance.isLoggedIn
-              ? AppRoutes.homeScreen
-              : AppRoutes.initial,
-        );
-      },
+    return MaterialApp(
+      title: 'CoupleMadness',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      home: const AppShell(),
+    );
+  }
+}
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  String? _lastToastShown;
+
+  Widget _buildActiveScreen(AppRoute route) {
+    switch (route) {
+      case AppRoute.auth:
+        return const AuthScreen();
+      case AppRoute.connect:
+        return const PartnerConnectionScreen();
+      case AppRoute.chat:
+        return const ChatScreen();
+      case AppRoute.profile:
+        return const ProfileScreen();
+      case AppRoute.coupleLevel:
+        return const CoupleLevelScreen();
+      case AppRoute.plans:
+        return const TodaysPlansScreen();
+      case AppRoute.notifications:
+        return const NotificationsScreen();
+      case AppRoute.home:
+        return const HomeScreen();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+
+    if (appState.toastMessage != null &&
+        appState.toastMessage != _lastToastShown) {
+      _lastToastShown = appState.toastMessage;
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) {
+          _lastToastShown = null;
+          appState.clearToast();
+        }
+      });
+    }
+
+    if (appState.isAppLocked) {
+      return PinLockScreen(onVerifyPin: appState.unlockWithPin);
+    }
+
+    if (!appState.isAuthenticated || appState.route == AppRoute.auth) {
+      return const AuthScreen();
+    }
+
+    return Stack(
+      children: [
+        _buildActiveScreen(appState.route),
+        if (appState.route != AppRoute.coupleLevel)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNav(
+              currentRoute: appState.route,
+              onSelect: (next) => appState.navigate(next),
+            ),
+          ),
+        if (appState.toastMessage != null)
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 14,
+            left: 20,
+            right: 20,
+            child: IgnorePointer(
+              child: Material(
+                color: appState.toastColor,
+                elevation: 8,
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  child: Text(
+                    appState.toastMessage!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
