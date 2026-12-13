@@ -122,6 +122,14 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _textController.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     _textController.dispose();
     _locationController.dispose();
@@ -147,13 +155,13 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
       bB = c * 1.14;
     } else if (filter == 'Mono') {
       rR = 0.299 * c;
-      rG = 0.587 * c;
-      rB = 0.114 * c;
       gR = rR;
-      gG = rG;
-      gB = rB;
       bR = rR;
+      rG = 0.587 * c;
+      gG = rG;
       bG = rG;
+      rB = 0.114 * c;
+      gB = rB;
       bB = rB;
     }
 
@@ -253,9 +261,9 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
             onPressed: () => Navigator.of(ctx).pop(ImageSource.gallery),
             child: const Row(
               children: [
-                Icon(Icons.photo_library, color: AppTheme.primary),
+                Icon(Icons.photo_library_outlined, color: AppTheme.secondary),
                 SizedBox(width: 10),
-                Text('Photo Library'),
+                Text('Gallery'),
               ],
             ),
           ),
@@ -263,7 +271,7 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
             onPressed: () => Navigator.of(ctx).pop(ImageSource.camera),
             child: const Row(
               children: [
-                Icon(Icons.camera_alt, color: AppTheme.secondary),
+                Icon(Icons.camera_alt_outlined, color: AppTheme.primary),
                 SizedBox(width: 10),
                 Text('Camera'),
               ],
@@ -336,11 +344,11 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
     final matrix =
         _buildColorMatrix(draft.brightness, draft.contrast, draft.filter);
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.black,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.circular(28),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -352,24 +360,34 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
                 const Text(
                   'Edit photo',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
                 ),
-                IconButton(
-                  onPressed: () => setState(() {
+                InkWell(
+                  onTap: () => setState(() {
                     _editingDraft = null;
                     _editingExistingId = null;
                   }),
-                  icon: const Icon(Icons.close, color: Colors.white70),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Colors.white12,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close,
+                        color: Colors.white70, size: 17),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Center(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 child: SizedBox(
                   height: 230,
                   width: draft.cropRatio == 'Square'
@@ -480,22 +498,24 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isRendering ? null : _handleProceedEdit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
+                  Material(
+                    color: AppTheme.primary,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: _isRendering ? null : _handleProceedEdit,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        child: Center(
+                          child: Text(
+                            _isRendering ? 'Applying...' : 'Proceed',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        _isRendering ? 'Applying...' : 'Proceed',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 15),
                       ),
                     ),
                   ),
@@ -510,309 +530,405 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: _editingDraft != null
-          ? _buildEditorView(context, _editingDraft!)
-          : Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    final canSubmit =
+        _textController.text.trim().isNotEmpty || _images.isNotEmpty;
+
+    if (_editingDraft != null) {
+      return _buildEditorView(context, _editingDraft!);
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.18),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _images.isNotEmpty ? 'Share your moment' : 'Add a moment',
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                Material(
+                  color: const Color(0xFFF5F5F5),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    customBorder: const CircleBorder(),
+                    child: const SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Icon(Icons.close,
+                          color: AppTheme.textSecondary, size: 17),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_images.isNotEmpty) ...[
+              SizedBox(
+                height: 204,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFD1D5DB),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _images.isNotEmpty
-                              ? 'Share your moment'
-                              : 'Share a Moment',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close,
-                              color: AppTheme.textSecondary),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    if (_images.isNotEmpty) ...[
-                      SizedBox(
-                        height: 204,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
+                    ..._images.map(
+                      (img) => Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Column(
                           children: [
-                            ..._images.map(
-                              (img) => Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: Column(
-                                  children: [
-                                    Stack(
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          child: Image.memory(
-                                            img.editedBytes,
-                                            width: 160,
-                                            height: 160,
-                                            fit: BoxFit.cover,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          top: 6,
-                                          right: 6,
-                                          child: InkWell(
-                                            onTap: () => setState(() =>
-                                                _images.removeWhere(
-                                                    (i) => i.id == img.id)),
-                                            child: Container(
-                                              padding: const EdgeInsets.all(5),
-                                              decoration: const BoxDecoration(
-                                                color: Colors.black87,
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(Icons.close,
-                                                  color: Colors.white,
-                                                  size: 15),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    OutlinedButton(
-                                      onPressed: () => setState(() {
-                                        _editingExistingId = img.id;
-                                        _editingDraft = img;
-                                      }),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 14, vertical: 4),
-                                        minimumSize: const Size(0, 30),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
+                            Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Image.memory(
+                                    img.editedBytes,
+                                    width: 160,
+                                    height: 160,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: InkWell(
+                                    onTap: () => setState(() => _images
+                                        .removeWhere((i) => i.id == img.id)),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.black87,
+                                        shape: BoxShape.circle,
                                       ),
-                                      child: const Text(
-                                        'Edit',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppTheme.textPrimary,
-                                        ),
-                                      ),
+                                      child: const Icon(Icons.close,
+                                          color: Colors.white, size: 15),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            // Same-size Black Image Tab with Centered + Icon
-                            Align(
-                              alignment: Alignment.topCenter,
-                              child: InkWell(
-                                onTap: _showPickSourceDialog,
-                                borderRadius: BorderRadius.circular(16),
-                                child: Container(
-                                  width: 160,
-                                  height: 160,
-                                  decoration: BoxDecoration(
-                                    color: Colors.black,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: const Icon(
-                                    Icons.add,
-                                    color: Colors.white,
-                                    size: 38,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ] else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () =>
-                                  _pickPhoto(ImageSource.gallery),
-                              icon: const Icon(Icons.photo_library, size: 18),
-                              label: const Text('Photo Library'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.primary,
-                                side: const BorderSide(color: AppTheme.primary),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _pickPhoto(ImageSource.camera),
-                              icon: const Icon(Icons.camera_alt, size: 18),
-                              label: const Text('Camera'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.secondary,
-                                side:
-                                    const BorderSide(color: AppTheme.secondary),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _textController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'Write a caption about this moment...',
-                        filled: true,
-                        fillColor: AppTheme.background,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9F5FF),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE9D5FF)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.verified_user,
-                                  size: 15, color: AppTheme.secondary),
-                              SizedBox(width: 6),
-                              Text(
-                                'Attach as Activity Proof (Optional)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.secondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField<String?>(
-                            value: _selectedLinkedValue,
-                            isExpanded: true,
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                            hint: const Text(
-                                'Regular Moment (not tied to a plan)',
-                                style: TextStyle(fontSize: 13)),
-                            items: [
-                              const DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('Regular Moment (no proof link)',
-                                    style: TextStyle(fontSize: 13)),
-                              ),
-                              ..._linkOptions.map(
-                                (o) => DropdownMenuItem<String?>(
-                                  value: o.value,
-                                  child: Text(
-                                    o.label,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            onChanged: (val) =>
-                                setState(() => _selectedLinkedValue = val),
-                          ),
-                          if (_selectedLinkedValue != null) ...[
                             const SizedBox(height: 8),
-                            TextField(
-                              controller: _locationController,
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.location_on,
-                                    size: 16, color: AppTheme.secondary),
-                                hintText: 'Location check-in (e.g. Oakwood Park)',
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
+                            Material(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                onTap: () => setState(() {
+                                  _editingExistingId = img.id;
+                                  _editingDraft = img;
+                                }),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: const Color(0xFFE0E0E0)),
+                                  ),
+                                  child: const Text(
+                                    'Edit',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: Text(
-                        _selectedLinkedValue != null
-                            ? 'Share Moment & Submit Proof'
-                            : 'Share Moment',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    // Same-size Black Image Tab with Centered + Icon
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: InkWell(
+                        onTap: _showPickSourceDialog,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          width: 160,
+                          height: 160,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.add,
+                            color: Colors.white,
+                            size: 38,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      color: AppTheme.primary.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => _pickPhoto(ImageSource.camera),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          height: 60,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.primary.withOpacity(0.30),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.camera_alt_outlined,
+                                  size: 20, color: AppTheme.primary),
+                              SizedBox(width: 8),
+                              Text(
+                                'Camera',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Material(
+                      color: AppTheme.secondary.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () => _pickPhoto(ImageSource.gallery),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          height: 60,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.secondary.withOpacity(0.30),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_photo_alternate_outlined,
+                                  size: 20, color: AppTheme.secondary),
+                              SizedBox(width: 8),
+                              Text(
+                                'Gallery',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.secondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            if (_linkOptions.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF5F6),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.primary.withOpacity(0.18),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.verified_user_outlined,
+                            size: 16, color: AppTheme.primary),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Attach as Activity / Challenge / Goal Proof (Optional)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String?>(
+                      value: _selectedLinkedValue,
+                      isExpanded: true,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                          color: AppTheme.textPrimary, size: 20),
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE0E0E0)),
+                        ),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(
+                            'Regular Moment (No activity linked)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ),
+                        ..._linkOptions.map(
+                          (o) => DropdownMenuItem<String?>(
+                            value: o.value,
+                            child: Text(
+                              o.label,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (val) =>
+                          setState(() => _selectedLinkedValue = val),
+                    ),
+                    if (_selectedLinkedValue != null) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _locationController,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.location_on_outlined,
+                              size: 16, color: AppTheme.textMuted),
+                          hintText: 'Check-in spot (e.g. Home Kitchen)',
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE0E0E0)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE0E0E0)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            TextField(
+              controller: _textController,
+              maxLines: 3,
+              style: const TextStyle(fontSize: 14, color: AppTheme.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Write a caption...',
+                hintStyle: const TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.textMuted,
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.all(14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFF9CA3AF)),
+                ),
+              ),
             ),
+            const SizedBox(height: 16),
+            Material(
+              color: canSubmit
+                  ? AppTheme.primary
+                  : AppTheme.primary.withOpacity(0.50),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: canSubmit ? _submit : null,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                    child: Text(
+                      _selectedLinkedValue != null
+                          ? 'Upload & Submit Proof'
+                          : _images.isNotEmpty
+                              ? 'Upload'
+                              : 'Post moment',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

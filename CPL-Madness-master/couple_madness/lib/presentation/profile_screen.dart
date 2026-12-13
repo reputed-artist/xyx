@@ -36,127 +36,231 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
-  void _openPinDialog(BuildContext context, AppState appState,
-      {required String mode}) {
+  InputDecoration _pinInputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 13.5, color: AppTheme.textMuted),
+      counterText: '',
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.primary),
+      ),
+    );
+  }
+
+  Future<void> _openPinDialog(BuildContext context, AppState appState,
+      {required String mode}) async {
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
     String localError = '';
 
-    showDialog(
+    await showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text(
-            mode == 'enable'
-                ? 'Set 4-Digit App PIN'
-                : mode == 'change'
-                    ? 'Change 4-Digit PIN'
-                    : 'Disable App PIN Lock',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (mode != 'enable') ...[
-                TextField(
-                  controller: currentCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Current 4-digit PIN'),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (mode != 'disable') ...[
-                TextField(
-                  controller: newCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'New 4-digit PIN'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: confirmCtrl,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Confirm 4-digit PIN'),
-                ),
-              ],
-              if (localError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    localError,
-                    style: const TextStyle(
-                      color: AppTheme.danger,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        mode == 'enable'
+                            ? 'Set 4-Digit App PIN'
+                            : mode == 'change'
+                                ? 'Change 4-Digit PIN'
+                                : 'Disable App PIN Lock',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      Material(
+                        color: const Color(0xFFF5F5F5),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: () => Navigator.of(ctx).pop(),
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: Icon(Icons.close,
+                                color: AppTheme.textSecondary, size: 17),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    mode == 'disable' ? AppTheme.danger : AppTheme.primary,
-                foregroundColor: Colors.white,
+                  const SizedBox(height: 14),
+                  if (mode != 'enable') ...[
+                    TextField(
+                      controller: currentCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 4,
+                      obscureText: true,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: _pinInputDecoration('Current 4-digit PIN'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (mode != 'disable') ...[
+                    TextField(
+                      controller: newCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 4,
+                      obscureText: true,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: _pinInputDecoration('New 4-digit PIN'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: confirmCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 4,
+                      obscureText: true,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: _pinInputDecoration('Confirm 4-digit PIN'),
+                    ),
+                  ],
+                  if (localError.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        localError,
+                        style: const TextStyle(
+                          color: AppTheme.danger,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          color: const Color(0xFFF5F5F5),
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: () => Navigator.of(ctx).pop(),
+                            borderRadius: BorderRadius.circular(12),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Text(
+                                  'Cancel',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Material(
+                          color: mode == 'disable'
+                              ? AppTheme.danger
+                              : AppTheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: () async {
+                              final pinRegex = RegExp(r'^\d{4}$');
+                              if (mode == 'enable') {
+                                if (!pinRegex.hasMatch(newCtrl.text)) {
+                                  setLocal(() =>
+                                      localError = 'Enter exactly 4 digits.');
+                                  return;
+                                }
+                                if (newCtrl.text != confirmCtrl.text) {
+                                  setLocal(() =>
+                                      localError = 'PINs do not match.');
+                                  return;
+                                }
+                                await appState.enablePinLock(newCtrl.text);
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                              } else if (mode == 'change') {
+                                if (!pinRegex.hasMatch(newCtrl.text) ||
+                                    newCtrl.text != confirmCtrl.text) {
+                                  setLocal(() => localError =
+                                      'Enter matching 4-digit new PIN.');
+                                  return;
+                                }
+                                final ok = await appState.changePinLock(
+                                    currentCtrl.text, newCtrl.text);
+                                if (!ok) {
+                                  setLocal(() => localError =
+                                      'Current PIN is incorrect.');
+                                  return;
+                                }
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                              } else {
+                                final ok = await appState
+                                    .disablePinLock(currentCtrl.text);
+                                if (!ok) {
+                                  setLocal(() => localError =
+                                      'Current PIN is incorrect.');
+                                  return;
+                                }
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Text(
+                                  mode == 'disable' ? 'Disable PIN' : 'Save PIN',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              onPressed: () async {
-                final pinRegex = RegExp(r'^\d{4}$');
-                if (mode == 'enable') {
-                  if (!pinRegex.hasMatch(newCtrl.text)) {
-                    setLocal(() => localError = 'Enter exactly 4 digits.');
-                    return;
-                  }
-                  if (newCtrl.text != confirmCtrl.text) {
-                    setLocal(() => localError = 'PINs do not match.');
-                    return;
-                  }
-                  await appState.enablePinLock(newCtrl.text);
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                } else if (mode == 'change') {
-                  if (!pinRegex.hasMatch(newCtrl.text) ||
-                      newCtrl.text != confirmCtrl.text) {
-                    setLocal(
-                        () => localError = 'Enter matching 4-digit new PIN.');
-                    return;
-                  }
-                  final ok = await appState.changePinLock(
-                      currentCtrl.text, newCtrl.text);
-                  if (!ok) {
-                    setLocal(() => localError = 'Current PIN is incorrect.');
-                    return;
-                  }
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                } else {
-                  final ok = await appState.disablePinLock(currentCtrl.text);
-                  if (!ok) {
-                    setLocal(() => localError = 'Current PIN is incorrect.');
-                    return;
-                  }
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                }
-              },
-              child: Text(mode == 'disable' ? 'Disable PIN' : 'Save PIN'),
             ),
-          ],
+          ),
         ),
       ),
     );
+    currentCtrl.dispose();
+    newCtrl.dispose();
+    confirmCtrl.dispose();
   }
 
   void _openAccountActionDialog(
@@ -166,40 +270,117 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          isDelete ? 'Delete Account?' : 'Sign Out',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          isDelete
-              ? 'This will permanently delete your account and all shared moments. This cannot be undone.'
-              : 'Are you sure you want to sign out? Your data will remain safe.',
-          style: const TextStyle(
-            fontSize: 13.5,
-            color: AppTheme.textSecondary,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppTheme.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.danger,
-              foregroundColor: Colors.white,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isDelete ? 'Delete Account?' : 'Sign Out',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    Material(
+                      color: const Color(0xFFF5F5F5),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: () => Navigator.of(ctx).pop(),
+                        customBorder: const CircleBorder(),
+                        child: const SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: Icon(Icons.close,
+                              color: AppTheme.textSecondary, size: 17),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  isDelete
+                      ? 'This will permanently delete your account and all shared moments. This cannot be undone.'
+                      : 'Are you sure you want to sign out? Your data will remain safe.',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: AppTheme.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: const Color(0xFFF5F5F5),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () => Navigator.of(ctx).pop(),
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: AppTheme.danger,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            appState.signOut();
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: Text(
+                                isDelete ? 'Delete' : 'Sign Out',
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              appState.signOut();
-            },
-            child: Text(isDelete ? 'Delete' : 'Sign Out'),
           ),
-        ],
+        ),
       ),
     );
   }

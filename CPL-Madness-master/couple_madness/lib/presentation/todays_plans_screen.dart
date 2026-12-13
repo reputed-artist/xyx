@@ -15,6 +15,88 @@ class TodaysPlansScreen extends StatefulWidget {
 }
 
 class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
+  String _formatDate(DateTime d) {
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatTime(TimeOfDay t) {
+    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  InputDecoration _modalInputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 13.5, color: AppTheme.textMuted),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.primary),
+      ),
+    );
+  }
+
+  Widget _modalCloseButton(BuildContext ctx) {
+    return Material(
+      color: const Color(0xFFF5F5F5),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: () => Navigator.of(ctx).pop(),
+        customBorder: const CircleBorder(),
+        child: const SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(Icons.close, color: AppTheme.textSecondary, size: 17),
+        ),
+      ),
+    );
+  }
+
+  Widget _dateTimeBox({
+    required IconData icon,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE0E0E0)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 15, color: AppTheme.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                value,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openSuggestionScheduleDialog(
     BuildContext context,
     AppState appState,
@@ -24,117 +106,174 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
     TimeOfDay selectedTime = const TimeOfDay(hour: 19, minute: 0);
     final noteCtrl = TextEditingController();
 
-    String formatDate(DateTime d) {
-      return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    }
-
-    String formatTime(TimeOfDay t) {
-      return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    }
-
     await showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text(
-            sug.title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Pick day & time to request ${appState.activeRole == PartnerRole.male ? 'Priya (Female)' : 'Arjun (Male)'}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary,
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _TintedIconBox(
+                        icon: _planIcon(sug.iconName),
+                        color: sug.color,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sug.title,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Pick day & time to request ${appState.activeRole == PartnerRole.male ? 'Priya (Female)' : 'Arjun (Male)'}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _modalCloseButton(ctx),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: selectedDate,
-                            firstDate: DateTime.now()
-                                .subtract(const Duration(days: 1)),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 365)),
-                          );
-                          if (picked != null) {
-                            setLocal(() => selectedDate = picked);
-                          }
-                        },
-                        icon: const Icon(Icons.calendar_today, size: 15),
-                        label: Text(formatDate(selectedDate),
-                            style: const TextStyle(fontSize: 12)),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Day',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            _dateTimeBox(
+                              icon: Icons.calendar_today_outlined,
+                              value: _formatDate(selectedDate),
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: ctx,
+                                  initialDate: selectedDate,
+                                  firstDate: DateTime.now()
+                                      .subtract(const Duration(days: 1)),
+                                  lastDate: DateTime.now()
+                                      .add(const Duration(days: 365)),
+                                );
+                                if (picked != null) {
+                                  setLocal(() => selectedDate = picked);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Time',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            _dateTimeBox(
+                              icon: Icons.access_time_rounded,
+                              value: _formatTime(selectedTime),
+                              onTap: () async {
+                                final picked = await showTimePicker(
+                                  context: ctx,
+                                  initialTime: selectedTime,
+                                );
+                                if (picked != null) {
+                                  setLocal(() => selectedTime = picked);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: noteCtrl,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 13.5),
+                    decoration: _modalInputDecoration(sug.description),
+                  ),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: AppTheme.primary,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () {
+                        appState.requestPlanSchedule(
+                          title: sug.title,
+                          time:
+                              '${_formatDate(selectedDate)} • ${_formatTime(selectedTime)}',
+                          description: noteCtrl.text.trim().isEmpty
+                              ? sug.description
+                              : noteCtrl.text.trim(),
+                          details: sug.details,
+                          iconName: sug.iconName,
+                          color: sug.color,
+                        );
+                        Navigator.of(ctx).pop();
+                        appState.setPlansSubTab(PlansSubTab.requests);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Center(
+                          child: Text(
+                            'Request',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await showTimePicker(
-                            context: ctx,
-                            initialTime: selectedTime,
-                          );
-                          if (picked != null) {
-                            setLocal(() => selectedTime = picked);
-                          }
-                        },
-                        icon: const Icon(Icons.access_time, size: 15),
-                        label: Text(formatTime(selectedTime),
-                            style: const TextStyle(fontSize: 12)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: noteCtrl,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: 'Note (Optional)',
-                    hintText: sug.description,
                   ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
+                ],
               ),
-              onPressed: () {
-                appState.requestPlanSchedule(
-                  title: sug.title,
-                  time: '${formatDate(selectedDate)} • ${formatTime(selectedTime)}',
-                  description: noteCtrl.text.trim().isEmpty
-                      ? sug.description
-                      : noteCtrl.text.trim(),
-                  details: sug.details,
-                  iconName: sug.iconName,
-                  color: sug.color,
-                );
-                Navigator.of(ctx).pop();
-                appState.setPlansSubTab(PlansSubTab.requests);
-              },
-              child: const Text('Request',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -161,22 +300,29 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
     required String title,
     required String typeLabel,
   }) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => SubmitProofSheet(
-        activityTitle: title,
-        activityTypeLabel: typeLabel,
-        onSubmit: ({required text, imageBytes, locationTag}) {
-          appState.submitActivityProof(
-            linkedType: type,
-            linkedId: id,
-            text: text,
-            imageBytes: imageBytes,
-            locationTag: locationTag,
-          );
-        },
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SubmitProofSheet(
+            activityTitle: title,
+            activityTypeLabel: typeLabel,
+            onSubmit: ({required text, imageBytes, locationTag}) {
+              appState.submitActivityProof(
+                linkedType: type,
+                linkedId: id,
+                text: text,
+                imageBytes: imageBytes,
+                locationTag: locationTag,
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -215,443 +361,977 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
     );
   }
 
-  void _openDeclineDialog(
+  Future<void> _openDeclineDialog(
     BuildContext context, {
     required String title,
     required ValueChanged<String> onConfirm,
-  }) {
+  }) async {
     final ctrl = TextEditingController();
-    showDialog(
+    await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'Share reason (e.g. Busy at work, let us do Sunday)',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              onConfirm(ctrl.text);
-              Navigator.of(context).pop();
-            },
-            child: const Text('Decline'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openPlanActionSheet(
-    BuildContext context,
-    AppState appState,
-    PlanItem plan,
-  ) {
-    final timeCtrl = TextEditingController(text: plan.time);
-    final reasonCtrl = TextEditingController(text: plan.reasonNote ?? '');
-    bool showReschedule = false;
-    bool showReason = false;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-              20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-          child: SingleChildScrollView(
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Padding(
+            padding: const EdgeInsets.all(22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  plan.title,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  plan.time,
-                  style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.primary),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  plan.details,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppTheme.textSecondary),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    _modalCloseButton(ctx),
+                  ],
                 ),
                 const SizedBox(height: 14),
-                if (showReschedule) ...[
-                  TextField(
-                    controller: timeCtrl,
-                    decoration: const InputDecoration(
-                        labelText: 'New Date & Time'),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
+                TextField(
+                  controller: ctrl,
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: 13.5),
+                  decoration: _modalInputDecoration(
+                      'Share reason (e.g. Busy at work, let us do Sunday)'),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: const Color(0xFFF5F5F5),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () => Navigator.of(ctx).pop(),
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    onPressed: () {
-                      if (timeCtrl.text.trim().isEmpty) return;
-                      appState.reschedulePlan(plan.id, timeCtrl.text.trim());
-                      Navigator.of(ctx).pop();
-                    },
-                    child: const Text('Save New Time'),
-                  ),
-                ] else if (showReason) ...[
-                  TextField(
-                    controller: reasonCtrl,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                        labelText: 'Reason / Note for Partner'),
-                  ),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.warning,
-                      foregroundColor: Colors.white,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: AppTheme.danger,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            onConfirm(ctrl.text);
+                            Navigator.of(ctx).pop();
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: Text(
+                                'Decline',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    onPressed: () {
-                      if (reasonCtrl.text.trim().isEmpty) return;
-                      appState.givePlanReason(
-                          plan.id, reasonCtrl.text.trim());
-                      Navigator.of(ctx).pop();
-                    },
-                    child: const Text('Send Note'),
-                  ),
-                ] else ...[
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      appState.markPlanDone(plan.id);
-                      Navigator.of(ctx).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.success,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Mark Done'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        setLocal(() => showReschedule = true),
-                    icon: const Icon(Icons.schedule, size: 18),
-                    label: const Text('Reschedule'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => setLocal(() => showReason = true),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                    label: const Text('Give Reason'),
-                  ),
-                ],
+                  ],
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+    ctrl.dispose();
   }
 
-  void _openNewPlanRequestDialog(BuildContext context, AppState appState) {
+  Future<void> _openPlanActionSheet(
+    BuildContext context,
+    AppState appState,
+    PlanItem plan,
+  ) async {
+    DateTime newDate = DateTime.now();
+    TimeOfDay newTime = const TimeOfDay(hour: 19, minute: 0);
+    final reasonCtrl = TextEditingController(text: plan.reasonNote ?? '');
+    bool showReschedule = false;
+    bool showReason = false;
+
+    await showDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 32),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  plan.title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  plan.time,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _modalCloseButton(ctx),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                    _ActionSheetRow(
+                      icon: Icons.camera_alt_outlined,
+                      color: AppTheme.primary,
+                      title: 'Mark done & upload proof',
+                      subtitle: 'Post proof moment for partner check',
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        _openProofUpload(
+                          context,
+                          appState,
+                          type: LinkedActivityType.plan,
+                          id: plan.id,
+                          title: plan.title,
+                          typeLabel: 'Plan',
+                        );
+                      },
+                    ),
+                    const Divider(height: 1, color: Color(0xFFF5F5F5)),
+                    _ActionSheetRow(
+                      icon: Icons.check_circle_outline_rounded,
+                      color: AppTheme.success,
+                      title: 'Mark as done',
+                      subtitle: 'Complete this activity',
+                      onTap: () {
+                        appState.markPlanDone(plan.id);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                    const Divider(height: 1, color: Color(0xFFF5F5F5)),
+                    _ActionSheetRow(
+                      icon: Icons.access_time_rounded,
+                      color: AppTheme.info,
+                      title: 'Reschedule',
+                      subtitle: 'Pick a new date & time',
+                      onTap: () => setLocal(() {
+                        showReschedule = !showReschedule;
+                        showReason = false;
+                      }),
+                    ),
+                    if (showReschedule)
+                      Container(
+                        color: const Color(0xFFFAFAFA),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _dateTimeBox(
+                                    icon: Icons.calendar_today_outlined,
+                                    value: _formatDate(newDate),
+                                    onTap: () async {
+                                      final picked = await showDatePicker(
+                                        context: ctx,
+                                        initialDate: newDate,
+                                        firstDate: DateTime.now()
+                                            .subtract(const Duration(days: 1)),
+                                        lastDate: DateTime.now()
+                                            .add(const Duration(days: 365)),
+                                      );
+                                      if (picked != null) {
+                                        setLocal(() => newDate = picked);
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _dateTimeBox(
+                                    icon: Icons.access_time_rounded,
+                                    value: _formatTime(newTime),
+                                    onTap: () async {
+                                      final picked = await showTimePicker(
+                                        context: ctx,
+                                        initialTime: newTime,
+                                      );
+                                      if (picked != null) {
+                                        setLocal(() => newTime = picked);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Material(
+                              color: AppTheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                onTap: () {
+                                  appState.reschedulePlan(plan.id,
+                                      '${_formatDate(newDate)} • ${_formatTime(newTime)}');
+                                  Navigator.of(ctx).pop();
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 10),
+                                  child: Center(
+                                    child: Text(
+                                      'Save New Time',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Divider(height: 1, color: Color(0xFFF5F5F5)),
+                    _ActionSheetRow(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      color: const Color(0xFFE67E22),
+                      title: 'Give a reason',
+                      subtitle: 'Tell your partner why',
+                      onTap: () => setLocal(() {
+                        showReason = !showReason;
+                        showReschedule = false;
+                      }),
+                    ),
+                    if (showReason)
+                      Container(
+                        color: const Color(0xFFFFF5F6),
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: reasonCtrl,
+                                style: const TextStyle(fontSize: 13),
+                                decoration:
+                                    _modalInputDecoration('Type your reason...'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Material(
+                              color: AppTheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                onTap: () {
+                                  if (reasonCtrl.text.trim().isEmpty) return;
+                                  appState.givePlanReason(
+                                      plan.id, reasonCtrl.text.trim());
+                                  Navigator.of(ctx).pop();
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Icon(Icons.send_rounded,
+                                      size: 18, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    reasonCtrl.dispose();
+  }
+
+  Future<void> _openNewPlanRequestDialog(
+      BuildContext context, AppState appState) async {
     final titleCtrl = TextEditingController();
-    final timeCtrl = TextEditingController(text: 'Tomorrow, 7:00 PM');
     final descCtrl = TextEditingController();
+    DateTime pickedDate = DateTime.now().add(const Duration(days: 1));
+    TimeOfDay pickedTime = const TimeOfDay(hour: 19, minute: 0);
     bool isDirect = false;
 
-    showDialog(
+    await showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text(
-            isDirect ? 'Add Direct Scheduled Plan' : 'Request Plan Schedule',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Direct Schedule (No approval needed)',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  value: isDirect,
-                  onChanged: (v) => setLocal(() => isDirect = v),
-                ),
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Plan Title'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: timeCtrl,
-                  decoration: const InputDecoration(labelText: 'Date & Time'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Notes / Details'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                if (titleCtrl.text.trim().isEmpty) return;
-                if (isDirect) {
-                  appState.addPlan(
-                    PlanItem(
-                      id: 'plan-${DateTime.now().millisecondsSinceEpoch}',
-                      title: titleCtrl.text.trim(),
-                      time: timeCtrl.text.trim(),
-                      description: descCtrl.text.trim().isEmpty
-                          ? 'Scheduled together.'
-                          : descCtrl.text.trim(),
-                      details: 'Added directly to schedule.',
-                      iconName: 'event',
-                      color: AppTheme.primary,
-                      status: BadgeStatus.pending,
-                      statusLabel: 'Planned',
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isDirect ? 'Create a plan' : 'Request a plan schedule',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      _modalCloseButton(ctx),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  );
-                } else {
-                  appState.requestPlanSchedule(
-                    title: titleCtrl.text.trim(),
-                    time: timeCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
-                  );
-                }
-                Navigator.of(ctx).pop();
-              },
-              child: Text(isDirect ? 'Add Plan' : 'Send Request'),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setLocal(() => isDirect = false),
+                            borderRadius: BorderRadius.circular(9),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: !isDirect
+                                    ? AppTheme.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Request Partner',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: !isDirect
+                                      ? Colors.white
+                                      : AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setLocal(() => isDirect = true),
+                            borderRadius: BorderRadius.circular(9),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: isDirect
+                                    ? AppTheme.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Schedule Directly',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDirect
+                                      ? Colors.white
+                                      : AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: titleCtrl,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: _modalInputDecoration(
+                        'Plan title (e.g. Picnic at the lake)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 3,
+                    style: const TextStyle(fontSize: 13.5),
+                    decoration: _modalInputDecoration(
+                        'Add details or an idea for the activity'),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _dateTimeBox(
+                          icon: Icons.calendar_today_outlined,
+                          value: _formatDate(pickedDate),
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: pickedDate,
+                              firstDate: DateTime.now()
+                                  .subtract(const Duration(days: 1)),
+                              lastDate:
+                                  DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (picked != null) {
+                              setLocal(() => pickedDate = picked);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _dateTimeBox(
+                          icon: Icons.access_time_rounded,
+                          value: _formatTime(pickedTime),
+                          onTap: () async {
+                            final picked = await showTimePicker(
+                              context: ctx,
+                              initialTime: pickedTime,
+                            );
+                            if (picked != null) {
+                              setLocal(() => pickedTime = picked);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: AppTheme.primary,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        final timeLabel =
+                            '${_formatDate(pickedDate)} • ${_formatTime(pickedTime)}';
+                        if (isDirect) {
+                          appState.addPlan(
+                            PlanItem(
+                              id: 'plan-${DateTime.now().millisecondsSinceEpoch}',
+                              title: titleCtrl.text.trim(),
+                              time: timeLabel,
+                              description: descCtrl.text.trim().isEmpty
+                                  ? 'Scheduled together.'
+                                  : descCtrl.text.trim(),
+                              details: 'Added directly to schedule.',
+                              iconName: 'event',
+                              color: AppTheme.primary,
+                              status: BadgeStatus.pending,
+                              statusLabel: 'Planned',
+                            ),
+                          );
+                        } else {
+                          appState.requestPlanSchedule(
+                            title: titleCtrl.text.trim(),
+                            time: timeLabel,
+                            description: descCtrl.text.trim(),
+                          );
+                        }
+                        Navigator.of(ctx).pop();
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Center(
+                          child: Text(
+                            isDirect ? 'Create plan' : 'Send Plan Request',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
+    titleCtrl.dispose();
+    descCtrl.dispose();
   }
 
-  void _openChallengeDialog(
+  Future<void> _openChallengeDialog(
     BuildContext context,
     AppState appState, {
     String prefillTitle = '',
     String prefillDesc = '',
     String prefillStake = '',
-  }) {
+  }) async {
     final titleCtrl = TextEditingController(text: prefillTitle);
     final descCtrl = TextEditingController(text: prefillDesc);
-    final timeCtrl = TextEditingController(text: 'This Weekend, 6:00 PM');
     final stakeCtrl = TextEditingController(text: prefillStake);
+    DateTime pickedDate = DateTime.now().add(const Duration(days: 2));
+    TimeOfDay pickedTime = const TimeOfDay(hour: 18, minute: 0);
 
-    showDialog(
+    await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Schedule a Couple Challenge',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Challenge Title'),
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) => Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Send & Schedule Challenge',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      _modalCloseButton(ctx),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: titleCtrl,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: _modalInputDecoration(
+                        'Challenge title (e.g. Cook blindfolded pasta)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descCtrl,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 13.5),
+                    decoration: _modalInputDecoration(
+                        'Rules or details of the challenge'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: stakeCtrl,
+                    style: const TextStyle(fontSize: 13),
+                    decoration: _modalInputDecoration(
+                        'Reward / Stake (e.g. Winner chooses next date)'),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _dateTimeBox(
+                          icon: Icons.calendar_today_outlined,
+                          value: _formatDate(pickedDate),
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: pickedDate,
+                              firstDate: DateTime.now()
+                                  .subtract(const Duration(days: 1)),
+                              lastDate:
+                                  DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (picked != null) {
+                              setLocal(() => pickedDate = picked);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _dateTimeBox(
+                          icon: Icons.access_time_rounded,
+                          value: _formatTime(pickedTime),
+                          onTap: () async {
+                            final picked = await showTimePicker(
+                              context: ctx,
+                              initialTime: pickedTime,
+                            );
+                            if (picked != null) {
+                              setLocal(() => pickedTime = picked);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: AppTheme.secondary,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        appState.createChallenge(
+                          title: titleCtrl.text.trim(),
+                          description: descCtrl.text.trim().isEmpty
+                              ? 'Complete together and post proof!'
+                              : descCtrl.text.trim(),
+                          scheduledTime:
+                              '${_formatDate(pickedDate)} • ${_formatTime(pickedTime)}',
+                          rewardOrStake: stakeCtrl.text.trim().isEmpty
+                              ? 'Winner picks the next weekend date'
+                              : stakeCtrl.text.trim(),
+                        );
+                        Navigator.of(ctx).pop();
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Center(
+                          child: Text(
+                            'Send Challenge Request',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: timeCtrl,
-                decoration: const InputDecoration(labelText: 'Scheduled Time'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: stakeCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'Reward / Fun Stake'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: descCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Rules / Details'),
-              ),
-            ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.secondary,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              if (titleCtrl.text.trim().isEmpty) return;
-              appState.createChallenge(
-                title: titleCtrl.text.trim(),
-                description: descCtrl.text.trim().isEmpty
-                    ? 'Complete together and post proof!'
-                    : descCtrl.text.trim(),
-                scheduledTime: timeCtrl.text.trim(),
-                rewardOrStake: stakeCtrl.text.trim(),
-              );
-              Navigator.of(context).pop();
-            },
-            child: const Text('Send Challenge'),
-          ),
-        ],
       ),
     );
+    titleCtrl.dispose();
+    descCtrl.dispose();
+    stakeCtrl.dispose();
   }
 
-  void _openCreateGoalDialog(BuildContext context, AppState appState) {
+  Future<void> _openCreateGoalDialog(
+      BuildContext context, AppState appState) async {
     final titleCtrl = TextEditingController();
-    final targetCtrl = TextEditingController(text: 'Dec 2026');
+    final targetCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     String category = 'Travel';
     GoalVisibility visibility = GoalVisibility.open;
 
-    showDialog(
+    await showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Text('Create Shared Life Goal',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Life Goal Title'),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  value: category,
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: const [
-                    DropdownMenuItem(value: 'Travel', child: Text('Travel')),
-                    DropdownMenuItem(value: 'Adventure', child: Text('Adventure')),
-                    DropdownMenuItem(value: 'Finance', child: Text('Finance')),
-                    DropdownMenuItem(value: 'Milestone', child: Text('Milestone')),
-                    DropdownMenuItem(value: 'Habit', child: Text('Habit')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setLocal(() => category = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: targetCtrl,
-                  decoration: const InputDecoration(labelText: 'Target Date'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: descCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Goal Visibility',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
+        builder: (ctx, setLocal) {
+          final isSurprise = visibility == GoalVisibility.surprise;
+          return Dialog(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: ChoiceChip(
-                        label: const Text('Open (Both)'),
-                        selected: visibility == GoalVisibility.open,
-                        selectedColor: AppTheme.success.withOpacity(0.18),
-                        onSelected: (_) =>
-                            setLocal(() => visibility = GoalVisibility.open),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Add Shared Life Goal',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        _modalCloseButton(ctx),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F5F5),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setLocal(
+                                  () => visibility = GoalVisibility.open),
+                              borderRadius: BorderRadius.circular(9),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: !isSurprise
+                                      ? AppTheme.success
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.public_rounded,
+                                      size: 14,
+                                      color: !isSurprise
+                                          ? Colors.white
+                                          : AppTheme.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Open (Both See)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: !isSurprise
+                                            ? Colors.white
+                                            : AppTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setLocal(
+                                  () => visibility = GoalVisibility.surprise),
+                              borderRadius: BorderRadius.circular(9),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: isSurprise
+                                      ? AppTheme.secondary
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.card_giftcard_rounded,
+                                      size: 14,
+                                      color: isSurprise
+                                          ? Colors.white
+                                          : AppTheme.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Keep Surprise',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: isSurprise
+                                            ? Colors.white
+                                            : AppTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ChoiceChip(
-                        label: const Text('Keep Surprise'),
-                        selected: visibility == GoalVisibility.surprise,
-                        selectedColor: AppTheme.secondary.withOpacity(0.18),
-                        onSelected: (_) =>
-                            setLocal(() => visibility = GoalVisibility.surprise),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: titleCtrl,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: _modalInputDecoration(
+                          'Goal title (e.g. Run a half-marathon together)'),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: category,
+                            isExpanded: true,
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                                size: 18, color: AppTheme.textPrimary),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppTheme.textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 11),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide:
+                                    const BorderSide(color: Color(0xFFE0E0E0)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide:
+                                    const BorderSide(color: Color(0xFFE0E0E0)),
+                              ),
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: 'Travel', child: Text('Travel')),
+                              DropdownMenuItem(
+                                  value: 'Milestone', child: Text('Milestone')),
+                              DropdownMenuItem(
+                                  value: 'Adventure', child: Text('Adventure')),
+                              DropdownMenuItem(
+                                  value: 'Finance', child: Text('Finance')),
+                              DropdownMenuItem(
+                                  value: 'Habit', child: Text('Habit')),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) setLocal(() => category = v);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: targetCtrl,
+                            style: const TextStyle(fontSize: 13),
+                            decoration: _modalInputDecoration(
+                                'Target (e.g. Fall 2027)'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: descCtrl,
+                      maxLines: 3,
+                      style: const TextStyle(fontSize: 13.5),
+                      decoration: _modalInputDecoration(
+                          'Describe how you will achieve this goal together'),
+                    ),
+                    const SizedBox(height: 16),
+                    Material(
+                      color: isSurprise ? AppTheme.secondary : AppTheme.success,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: () {
+                          if (titleCtrl.text.trim().isEmpty) return;
+                          appState.createLifeGoal(
+                            title: titleCtrl.text.trim(),
+                            category: category,
+                            targetDate: targetCtrl.text.trim().isEmpty
+                                ? '2026 Goal'
+                                : targetCtrl.text.trim(),
+                            description: descCtrl.text.trim().isEmpty
+                                ? 'Achieve this milestone together and save proof!'
+                                : descCtrl.text.trim(),
+                            visibility: visibility,
+                          );
+                          Navigator.of(ctx).pop();
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Center(
+                            child: Text(
+                              isSurprise
+                                  ? 'Save as Surprise Goal'
+                                  : 'Add Open Life Goal',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.success,
-                foregroundColor: Colors.white,
               ),
-              onPressed: () {
-                if (titleCtrl.text.trim().isEmpty) return;
-                appState.createLifeGoal(
-                  title: titleCtrl.text.trim(),
-                  category: category,
-                  targetDate: targetCtrl.text.trim(),
-                  description: descCtrl.text.trim(),
-                  visibility: visibility,
-                );
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Save Goal'),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
+    titleCtrl.dispose();
+    targetCtrl.dispose();
+    descCtrl.dispose();
   }
 
   IconData _planIcon(String name) {
@@ -2722,4 +3402,72 @@ class _ProofStatusLine extends StatelessWidget {
     );
   }
 }
+
+class _ActionSheetRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _ActionSheetRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: AppTheme.textMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 

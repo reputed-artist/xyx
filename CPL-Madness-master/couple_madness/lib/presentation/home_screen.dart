@@ -44,40 +44,47 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _openAddMoment(BuildContext context, AppState appState) {
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddMomentSheet(
-        plans: appState.plans,
-        challenges: appState.challenges,
-        goals: appState.lifeGoals,
-        activeRole: appState.activeRole,
-        onShare: ({
-          required text,
-          imageBytes,
-          imageBytesList = const [],
-          linkedType,
-          linkedId,
-          linkedTitle,
-          proofStatus,
-          proofSubmittedBy,
-          proofTimestamp,
-          proofLocation,
-        }) {
-          appState.addMoment(
-            text: text,
-            imageBytes: imageBytes,
-            imageBytesList: imageBytesList,
-            linkedType: linkedType,
-            linkedId: linkedId,
-            linkedTitle: linkedTitle,
-            proofStatus: proofStatus,
-            proofSubmittedBy: proofSubmittedBy,
-            proofTimestamp: proofTimestamp,
-            proofLocation: proofLocation,
-          );
-        },
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: AddMomentSheet(
+            plans: appState.plans,
+            challenges: appState.challenges,
+            goals: appState.lifeGoals,
+            activeRole: appState.activeRole,
+            onShare: ({
+              required text,
+              imageBytes,
+              imageBytesList = const [],
+              linkedType,
+              linkedId,
+              linkedTitle,
+              proofStatus,
+              proofSubmittedBy,
+              proofTimestamp,
+              proofLocation,
+            }) {
+              appState.addMoment(
+                text: text,
+                imageBytes: imageBytes,
+                imageBytesList: imageBytesList,
+                linkedType: linkedType,
+                linkedId: linkedId,
+                linkedTitle: linkedTitle,
+                proofStatus: proofStatus,
+                proofSubmittedBy: proofSubmittedBy,
+                proofTimestamp: proofTimestamp,
+                proofLocation: proofLocation,
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -476,40 +483,60 @@ class _HomeScreenState extends State<HomeScreen>
                                                   m.linkedType != null &&
                                                           m.linkedId != null
                                                       ? () {
-                                                          showModalBottomSheet(
+                                                          showDialog(
                                                             context: context,
-                                                            isScrollControlled:
-                                                                true,
-                                                            backgroundColor:
-                                                                Colors
-                                                                    .transparent,
+                                                            barrierColor: Colors
+                                                                .black
+                                                                .withOpacity(
+                                                                    0.45),
                                                             builder: (_) =>
-                                                                SubmitProofSheet(
-                                                              activityTitle:
-                                                                  m.linkedTitle ??
-                                                                      'Activity',
-                                                              activityTypeLabel: m
-                                                                  .linkedType!
-                                                                  .name
-                                                                  .toUpperCase(),
-                                                              onSubmit: ({
-                                                                required text,
-                                                                imageBytes,
-                                                                locationTag,
-                                                              }) {
-                                                                appState
-                                                                    .submitActivityProof(
-                                                                  linkedType: m
-                                                                      .linkedType!,
-                                                                  linkedId: m
-                                                                      .linkedId!,
-                                                                  text: text,
-                                                                  imageBytes:
-                                                                      imageBytes,
-                                                                  locationTag:
-                                                                      locationTag,
-                                                                );
-                                                              },
+                                                                Dialog(
+                                                              backgroundColor:
+                                                                  Colors
+                                                                      .transparent,
+                                                              elevation: 0,
+                                                              insetPadding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                horizontal: 16,
+                                                                vertical: 24,
+                                                              ),
+                                                              child:
+                                                                  ConstrainedBox(
+                                                                constraints:
+                                                                    const BoxConstraints(
+                                                                        maxWidth:
+                                                                            460),
+                                                                child:
+                                                                    SubmitProofSheet(
+                                                                  activityTitle:
+                                                                      m.linkedTitle ??
+                                                                          'Activity',
+                                                                  activityTypeLabel:
+                                                                      m.linkedType!
+                                                                          .name
+                                                                          .toUpperCase(),
+                                                                  onSubmit: ({
+                                                                    required text,
+                                                                    imageBytes,
+                                                                    locationTag,
+                                                                  }) {
+                                                                    appState
+                                                                        .submitActivityProof(
+                                                                      linkedType:
+                                                                          m.linkedType!,
+                                                                      linkedId: m
+                                                                          .linkedId!,
+                                                                      text:
+                                                                          text,
+                                                                      imageBytes:
+                                                                          imageBytes,
+                                                                      locationTag:
+                                                                          locationTag,
+                                                                    );
+                                                                  },
+                                                                ),
+                                                              ),
                                                             ),
                                                           );
                                                         }

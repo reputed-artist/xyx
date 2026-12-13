@@ -78,9 +78,19 @@ class _ProofCheckDialogState extends State<ProofCheckDialog> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                  Material(
+                    color: const Color(0xFFF5F5F5),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Icon(Icons.close,
+                            color: AppTheme.textSecondary, size: 17),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -181,15 +191,22 @@ class _ProofCheckDialogState extends State<ProofCheckDialog> {
               if (hasProof && !isVerified && widget.onVerify != null) ...[
                 TextField(
                   controller: _reasonController,
+                  style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Optional note if declining proof...',
+                    hintStyle: const TextStyle(
+                        fontSize: 12.5, color: AppTheme.textMuted),
                     filled: true,
-                    fillColor: AppTheme.background,
+                    fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
                     ),
                   ),
                 ),
@@ -197,37 +214,67 @@ class _ProofCheckDialogState extends State<ProofCheckDialog> {
                 Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          widget.onVerify!(moment.id, true);
-                          Navigator.of(context).pop();
-                        },
-                        icon: const Icon(Icons.check_circle, size: 17),
-                        label: const Text('Verify & Accept'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.success,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      child: Material(
+                        color: AppTheme.success,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            widget.onVerify!(moment.id, true);
+                            Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 11),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.check_circle_outline,
+                                    size: 16, color: Colors.white),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Verify & Accept',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          widget.onVerify!(
-                              moment.id, false, _reasonController.text);
-                          Navigator.of(context).pop();
-                        },
-                        icon: const Icon(Icons.cancel, size: 17),
-                        label: const Text('Decline Proof'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.danger,
-                          side: const BorderSide(color: AppTheme.danger),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      child: Material(
+                        color: AppTheme.danger.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            widget.onVerify!(
+                                moment.id, false, _reasonController.text);
+                            Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 11),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.cancel_outlined,
+                                    size: 16, color: AppTheme.danger),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Decline Proof',
+                                  style: TextStyle(
+                                    color: AppTheme.danger,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -235,21 +282,34 @@ class _ProofCheckDialogState extends State<ProofCheckDialog> {
                   ],
                 ),
               ] else if (!hasProof && widget.onUploadProof != null) ...[
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    widget.onUploadProof!();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                Material(
+                  color: AppTheme.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      widget.onUploadProof!();
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.camera_alt_outlined,
+                              size: 16, color: AppTheme.primary),
+                          SizedBox(width: 6),
+                          Text(
+                            'Upload Photo Proof',
+                            style: TextStyle(
+                              color: AppTheme.primary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Upload Proof Photo & Note',
-                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
