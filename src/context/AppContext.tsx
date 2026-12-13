@@ -198,12 +198,16 @@ interface AppContextValue {
     heartNotifs: boolean;
     activityNotifs: boolean;
     momentNotifs: boolean;
+    birthdayNotifs: boolean;
+    activityRequestNotifs: boolean;
   };
   updateSettings: (
     patch: Partial<{
       heartNotifs: boolean;
       activityNotifs: boolean;
       momentNotifs: boolean;
+      birthdayNotifs: boolean;
+      activityRequestNotifs: boolean;
     }>
   ) => void;
 
@@ -305,6 +309,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     heartNotifs: true,
     activityNotifs: true,
     momentNotifs: true,
+    birthdayNotifs: true,
+    activityRequestNotifs: true,
   });
   const [toast, setToast] = useState<ToastMessage | null>(null);
 

@@ -42,6 +42,8 @@ class AppState extends ChangeNotifier {
   bool _heartNotifs = true;
   bool _activityNotifs = true;
   bool _momentNotifs = true;
+  bool _birthdayNotifs = true;
+  bool _activityRequestNotifs = true;
 
   String? _toastMessage;
   Color _toastColor = const Color(0xFFE8445A);
@@ -79,6 +81,8 @@ class AppState extends ChangeNotifier {
   bool get heartNotifs => _heartNotifs;
   bool get activityNotifs => _activityNotifs;
   bool get momentNotifs => _momentNotifs;
+  bool get birthdayNotifs => _birthdayNotifs;
+  bool get activityRequestNotifs => _activityRequestNotifs;
   String? get toastMessage => _toastMessage;
   Color get toastColor => _toastColor;
 
@@ -1007,10 +1011,16 @@ class AppState extends ChangeNotifier {
     bool? heartNotifs,
     bool? activityNotifs,
     bool? momentNotifs,
+    bool? birthdayNotifs,
+    bool? activityRequestNotifs,
   }) {
     if (heartNotifs != null) _heartNotifs = heartNotifs;
     if (activityNotifs != null) _activityNotifs = activityNotifs;
     if (momentNotifs != null) _momentNotifs = momentNotifs;
+    if (birthdayNotifs != null) _birthdayNotifs = birthdayNotifs;
+    if (activityRequestNotifs != null) {
+      _activityRequestNotifs = activityRequestNotifs;
+    }
     notifyListeners();
   }
 

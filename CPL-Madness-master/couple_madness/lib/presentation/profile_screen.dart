@@ -159,6 +159,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _openAccountActionDialog(
+    BuildContext context,
+    AppState appState, {
+    required bool isDelete,
+  }) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isDelete ? 'Delete Account?' : 'Sign Out',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          isDelete
+              ? 'This will permanently delete your account and all shared moments. This cannot be undone.'
+              : 'Are you sure you want to sign out? Your data will remain safe.',
+          style: const TextStyle(
+            fontSize: 13.5,
+            color: AppTheme.textSecondary,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel',
+                style: TextStyle(color: AppTheme.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              appState.signOut();
+            },
+            child: Text(isDelete ? 'Delete' : 'Sign Out'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _suggestedIcon(String name) {
+    switch (name) {
+      case 'cook':
+        return Icons.restaurant_rounded;
+      case 'star':
+        return Icons.star_outline_rounded;
+      case 'mail':
+        return Icons.mail_outline_rounded;
+      default:
+        return Icons.auto_awesome_outlined;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -733,6 +791,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   child: Row(
                                     children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: item.color.withOpacity(0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      _suggestedIcon(item.iconName),
+                                      color: item.color,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -798,166 +870,267 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 16),
-                          // Settings & Privacy
+                          const SizedBox(height: 20),
+                          // Settings
                           Text(
-                            'Settings & Privacy',
+                            'Settings',
                             key: _settingsKey,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                          const SizedBox(height: 12),
+
+                          // Notifications Section
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              'NOTIFICATIONS',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: AppTheme.textMuted,
+                              ),
                             ),
-                            child: Column(
-                              children: [
-                                SwitchListTile.adaptive(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text('Heart Notifications',
-                                      style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600)),
-                                  value: appState.heartNotifs,
-                                  activeColor: AppTheme.primary,
-                                  onChanged: (v) =>
-                                      appState.updateSettings(heartNotifs: v),
-                                ),
-                                SwitchListTile.adaptive(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text(
-                                      'Activity & Challenge Updates',
-                                      style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600)),
-                                  value: appState.activityNotifs,
-                                  activeColor: AppTheme.primary,
-                                  onChanged: (v) => appState.updateSettings(
-                                      activityNotifs: v),
-                                ),
-                                SwitchListTile.adaptive(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text('Moment & Proof Alerts',
-                                      style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600)),
-                                  value: appState.momentNotifs,
-                                  activeColor: AppTheme.primary,
-                                  onChanged: (v) =>
-                                      appState.updateSettings(momentNotifs: v),
-                                ),
-                                const Divider(),
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          AppTheme.secondary.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Icon(Icons.lock_outline_rounded,
-                                        color: AppTheme.secondary, size: 20),
-                                  ),
-                                  title: const Text(
-                                    '4-Digit App PIN Lock',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    appState.pinEnabled
-                                        ? 'Enabled — asks for 4-digit PIN when opened'
-                                        : 'Disabled — app opens directly without PIN',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppTheme.textSecondary,
-                                    ),
-                                  ),
-                                  trailing: InkWell(
-                                    onTap: () => _openPinDialog(
-                                      context,
-                                      appState,
-                                      mode: appState.pinEnabled
-                                          ? 'disable'
-                                          : 'enable',
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 7),
+                          ),
+                          _SettingsCard(
+                            children: [
+                              _SettingsToggleRow(
+                                icon: Icons.favorite,
+                                iconColor: AppTheme.primary,
+                                title: 'Heart pulse alerts',
+                                subtitle: 'When your partner sends a heart',
+                                value: appState.heartNotifs,
+                                onChanged: (v) =>
+                                    appState.updateSettings(heartNotifs: v),
+                              ),
+                              _SettingsToggleRow(
+                                icon: Icons.calendar_today_outlined,
+                                iconColor: AppTheme.success,
+                                title: 'Activity reminders',
+                                subtitle: '30 min before a planned activity',
+                                value: appState.activityNotifs,
+                                onChanged: (v) =>
+                                    appState.updateSettings(activityNotifs: v),
+                              ),
+                              _SettingsToggleRow(
+                                icon: Icons.camera_alt_outlined,
+                                iconColor: AppTheme.secondary,
+                                title: 'New moment posted',
+                                subtitle: 'When partner adds to timeline',
+                                value: appState.momentNotifs,
+                                onChanged: (v) =>
+                                    appState.updateSettings(momentNotifs: v),
+                              ),
+                              _SettingsToggleRow(
+                                icon: Icons.cake_outlined,
+                                iconColor: AppTheme.warning,
+                                title: 'Birthday reminder',
+                                subtitle:
+                                    'Get reminded for your partner\'s birthday',
+                                value: appState.birthdayNotifs,
+                                onChanged: (v) =>
+                                    appState.updateSettings(birthdayNotifs: v),
+                              ),
+                              _SettingsToggleRow(
+                                icon: Icons.notifications_active_outlined,
+                                iconColor: AppTheme.info,
+                                title: 'Activity request',
+                                subtitle:
+                                    'When partner sends a plan or challenge request',
+                                value: appState.activityRequestNotifs,
+                                onChanged: (v) => appState.updateSettings(
+                                    activityRequestNotifs: v),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Privacy & Account Section
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              'PRIVACY & ACCOUNT',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ),
+                          _SettingsCard(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 12),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 36,
+                                      height: 36,
                                       decoration: BoxDecoration(
-                                        color: appState.pinEnabled
-                                            ? const Color(0xFFFFEBEE)
-                                            : AppTheme.secondary,
-                                        borderRadius: BorderRadius.circular(12),
+                                        color:
+                                            AppTheme.primary.withOpacity(0.10),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
-                                      child: Text(
-                                        appState.pinEnabled
-                                            ? 'Disable'
-                                            : 'Enable',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: appState.pinEnabled
-                                              ? AppTheme.danger
-                                              : Colors.white,
-                                        ),
+                                      child: const Icon(
+                                        Icons.vpn_key_outlined,
+                                        color: AppTheme.primary,
+                                        size: 18,
                                       ),
                                     ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            '4-Digit App PIN Lock',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                          ),
+                                          Text(
+                                            appState.pinEnabled
+                                                ? 'Enabled · Ask for PIN when app opens'
+                                                : 'Disabled · Enable to lock app on open',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: AppTheme.textMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Switch.adaptive(
+                                      value: appState.pinEnabled,
+                                      activeColor: AppTheme.primary,
+                                      onChanged: (_) => _openPinDialog(
+                                        context,
+                                        appState,
+                                        mode: appState.pinEnabled
+                                            ? 'disable'
+                                            : 'enable',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (appState.pinEnabled) ...[
+                                _SettingsActionRow(
+                                  icon: Icons.lock_outline_rounded,
+                                  iconBg: AppTheme.secondary.withOpacity(0.10),
+                                  iconColor: AppTheme.secondary,
+                                  label: 'Change 4-digit PIN',
+                                  onTap: () => _openPinDialog(
+                                    context,
+                                    appState,
+                                    mode: 'change',
                                   ),
                                 ),
-                                if (appState.pinEnabled) ...[
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _SoftActionPill(
-                                          icon: Icons.key_rounded,
-                                          label: 'Change PIN',
-                                          color: AppTheme.secondary,
-                                          onTap: () => _openPinDialog(
-                                              context, appState,
-                                              mode: 'change'),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _SoftActionPill(
-                                          icon: Icons.shield_outlined,
-                                          label: 'Lock App Now',
-                                          color: AppTheme.textPrimary,
-                                          onTap: appState.lockAppNow,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                                const SizedBox(height: 10),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: _SoftActionPill(
-                                    icon: Icons.logout_rounded,
-                                    label: 'Sign Out',
-                                    color: AppTheme.danger,
-                                    onTap: appState.signOut,
-                                  ),
+                                _SettingsActionRow(
+                                  icon: Icons.shield_outlined,
+                                  iconBg: AppTheme.success.withOpacity(0.10),
+                                  iconColor: AppTheme.success,
+                                  label: 'Lock app now',
+                                  onTap: appState.lockAppNow,
                                 ),
                               ],
+                              _SettingsActionRow(
+                                icon: Icons.lock_outline_rounded,
+                                iconBg: const Color(0xFF2980B9).withOpacity(0.10),
+                                iconColor: const Color(0xFF2980B9),
+                                label: 'Change password',
+                                onTap: () => appState.showToast(
+                                  'Password update email sent!',
+                                  AppTheme.info,
+                                ),
+                              ),
+                              _SettingsActionRow(
+                                icon: Icons.shield_outlined,
+                                iconBg: const Color(0xFFF39C12).withOpacity(0.10),
+                                iconColor: const Color(0xFFF39C12),
+                                label: 'Privacy settings',
+                                onTap: () => appState.showToast(
+                                  'All couple moments are private to you & your partner',
+                                  AppTheme.info,
+                                ),
+                              ),
+                              _SettingsActionRow(
+                                icon: Icons.download_outlined,
+                                iconBg: const Color(0xFFF3F4F6),
+                                iconColor: const Color(0xFF6B7280),
+                                label: 'Export my data',
+                                onTap: () => appState.showToast(
+                                  'Export prepared for download!',
+                                  AppTheme.success,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Danger Zone Section
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              'DANGER ZONE',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ),
+                          _SettingsCard(
+                            children: [
+                              _SettingsActionRow(
+                                icon: Icons.logout_rounded,
+                                iconBg: AppTheme.danger.withOpacity(0.10),
+                                iconColor: AppTheme.danger,
+                                label: 'Sign out',
+                                labelColor: AppTheme.danger,
+                                chevronColor: AppTheme.danger.withOpacity(0.50),
+                                onTap: () => _openAccountActionDialog(
+                                  context,
+                                  appState,
+                                  isDelete: false,
+                                ),
+                              ),
+                              _SettingsActionRow(
+                                icon: Icons.person_off_outlined,
+                                iconBg: AppTheme.danger.withOpacity(0.10),
+                                iconColor: AppTheme.danger,
+                                label: 'Delete account',
+                                labelColor: AppTheme.danger,
+                                chevronColor: AppTheme.danger.withOpacity(0.50),
+                                onTap: () => _openAccountActionDialog(
+                                  context,
+                                  appState,
+                                  isDelete: true,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 18),
+                          const Center(
+                            child: Text(
+                              'CoupleMadness v1.0.0 · Made with ❤️',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textMuted,
+                              ),
                             ),
                           ),
                         ],
@@ -1024,16 +1197,130 @@ class _IconStatTile extends StatelessWidget {
   }
 }
 
-class _SoftActionPill extends StatelessWidget {
+class _SettingsCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _SettingsCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final spaced = <Widget>[];
+    for (int i = 0; i < children.length; i++) {
+      if (i > 0) {
+        spaced.add(const Divider(height: 1, thickness: 1, color: Color(0xFFF3F4F6)));
+      }
+      spaced.add(children[i]);
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Material(
+          color: Colors.transparent,
+          child: Column(
+            children: spaced,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsToggleRow extends StatelessWidget {
   final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingsToggleRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: iconColor, size: 17),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch.adaptive(
+              value: value,
+              activeColor: AppTheme.primary,
+              onChanged: onChanged,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsActionRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
   final String label;
-  final Color color;
+  final Color labelColor;
+  final Color chevronColor;
   final VoidCallback onTap;
 
-  const _SoftActionPill({
+  const _SettingsActionRow({
     required this.icon,
+    required this.iconBg,
+    required this.iconColor,
     required this.label,
-    required this.color,
+    this.labelColor = AppTheme.textPrimary,
+    this.chevronColor = const Color(0xFF9CA3AF),
     required this.onTap,
   });
 
@@ -1041,26 +1328,31 @@ class _SoftActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: color,
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: iconColor, size: 17),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: labelColor,
+                ),
               ),
             ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: chevronColor),
           ],
         ),
       ),

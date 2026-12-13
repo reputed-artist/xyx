@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
+  BellRing,
+  Cake,
   Calendar,
   Camera,
   Check,
@@ -454,6 +456,40 @@ export const ProfileScreen: React.FC = () => {
                     type="checkbox"
                     checked={settings.momentNotifs}
                     onChange={(e) => updateSettings({ momentNotifs: e.target.checked })}
+                    className="w-4 h-4 accent-[#E8445A]"
+                  />
+                </label>
+
+                <label className="px-3.5 py-3 flex items-center gap-3 cursor-pointer">
+                  <div className="w-9 h-9 rounded-[10px] bg-[#F39C12]/10 text-[#F39C12] flex items-center justify-center">
+                    <Cake className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-[14px] font-medium text-[#1A1A2E]">Birthday reminder</p>
+                    <p className="text-[11px] text-[#9E9E9E]">Get reminded for your partner&apos;s birthday</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.birthdayNotifs}
+                    onChange={(e) => updateSettings({ birthdayNotifs: e.target.checked })}
+                    className="w-4 h-4 accent-[#E8445A]"
+                  />
+                </label>
+
+                <label className="px-3.5 py-3 flex items-center gap-3 cursor-pointer">
+                  <div className="w-9 h-9 rounded-[10px] bg-[#2980B9]/10 text-[#2980B9] flex items-center justify-center">
+                    <BellRing className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-[14px] font-medium text-[#1A1A2E]">Activity request</p>
+                    <p className="text-[11px] text-[#9E9E9E]">When partner sends a plan or challenge request</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={settings.activityRequestNotifs}
+                    onChange={(e) =>
+                      updateSettings({ activityRequestNotifs: e.target.checked })
+                    }
                     className="w-4 h-4 accent-[#E8445A]"
                   />
                 </label>
