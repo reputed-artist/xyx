@@ -60,6 +60,30 @@ export const INITIAL_MOMENTS: Moment[] = [
     proofSubmittedBy: 'female',
     proofTimestamp: 'Today, 7:45 AM',
     proofLocation: 'Oakwood Park Café',
+    comments: [
+      {
+        id: 'mc-1',
+        authorRole: 'male',
+        authorName: 'Arjun',
+        authorAvatarUrl: DEMO_USER_PROFILE.avatarUrl,
+        text: 'Best oat latte spot in town! Let’s go again this Saturday morning ☕❤️',
+        createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+        likeCount: 1,
+        likedByRoles: ['female'],
+        replies: [
+          {
+            id: 'mc-1-r1',
+            authorRole: 'female',
+            authorName: 'Priya',
+            authorAvatarUrl: PARTNER_INFO.avatarUrl,
+            text: 'Deal! My treat for croissants next time 😋',
+            createdAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+            likeCount: 1,
+            likedByRoles: ['male'],
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'm-2',
@@ -72,6 +96,19 @@ export const INITIAL_MOMENTS: Moment[] = [
     heartCount: 27,
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
     isLiked: false,
+    comments: [
+      {
+        id: 'mc-2',
+        authorRole: 'female',
+        authorName: 'Priya',
+        authorAvatarUrl: PARTNER_INFO.avatarUrl,
+        text: 'That sunset view was unreal 🌅',
+        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
+        likeCount: 1,
+        likedByRoles: ['male'],
+        replies: [],
+      },
+    ],
   },
   {
     id: 'm-3',
@@ -507,30 +544,37 @@ export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
     sender: 'partner',
     text: 'Hey! How was your day? 😊',
     timestamp: '10:30 AM',
+    sentAt: new Date(2025, 11, 13, 10, 30).toISOString(),
   },
   {
     id: 'msg-2',
     sender: 'you',
     text: 'It was great! Just finished the project.',
     timestamp: '10:35 AM',
+    sentAt: new Date(2025, 11, 13, 10, 35).toISOString(),
+    status: 'read',
   },
   {
     id: 'msg-3',
     sender: 'partner',
     text: "That's amazing! Congratulations! 🎉",
     timestamp: '10:36 AM',
+    sentAt: new Date(2025, 11, 13, 10, 36).toISOString(),
   },
   {
     id: 'msg-4',
     sender: 'partner',
     text: "Let's celebrate tonight with dinner?",
     timestamp: '10:37 AM',
+    sentAt: new Date(2025, 11, 13, 10, 37).toISOString(),
   },
   {
     id: 'msg-5',
     sender: 'you',
     text: "Absolutely! Let's go to that new restaurant downtown.",
     timestamp: '10:40 AM',
+    sentAt: new Date(2025, 11, 13, 10, 40).toISOString(),
+    status: 'read',
   },
 ];
 

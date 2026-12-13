@@ -50,6 +50,32 @@ class SeedData {
           proofSubmittedBy: PartnerRole.female,
           proofTimestamp: 'Today, 7:45 AM',
           proofLocation: 'Oakwood Park Café',
+          comments: [
+            MomentComment(
+              id: 'mc-1',
+              authorRole: PartnerRole.male,
+              authorName: 'Arjun',
+              authorAvatarUrl: demoUserProfile.avatarUrl,
+              text:
+                  'Best oat latte spot in town! Let’s go again this Saturday morning ☕❤️',
+              createdAt: DateTime.now().subtract(const Duration(minutes: 30)),
+              likeCount: 1,
+              likedByRoles: const [PartnerRole.female],
+              replies: [
+                MomentComment(
+                  id: 'mc-1-r1',
+                  authorRole: PartnerRole.female,
+                  authorName: 'Priya',
+                  authorAvatarUrl: partnerAvatarUrl,
+                  text: 'Deal! My treat for croissants next time 😋',
+                  createdAt:
+                      DateTime.now().subtract(const Duration(minutes: 18)),
+                  likeCount: 1,
+                  likedByRoles: const [PartnerRole.male],
+                ),
+              ],
+            ),
+          ],
         ),
         MomentItem(
           id: 'm-2',
@@ -63,6 +89,18 @@ class SeedData {
           heartCount: 27,
           createdAt: DateTime.now().subtract(const Duration(hours: 5)),
           isLiked: false,
+          comments: [
+            MomentComment(
+              id: 'mc-2',
+              authorRole: PartnerRole.female,
+              authorName: 'Priya',
+              authorAvatarUrl: partnerAvatarUrl,
+              text: 'That sunset view was unreal 🌅',
+              createdAt: DateTime.now().subtract(const Duration(hours: 4)),
+              likeCount: 1,
+              likedByRoles: const [PartnerRole.male],
+            ),
+          ],
         ),
         MomentItem(
           id: 'm-3',
@@ -505,35 +543,42 @@ class SeedData {
       ];
 
   static List<ChatMessage> initialChatMessages() => [
-        const ChatMessage(
+        ChatMessage(
           id: 'msg-1',
           isFromYou: false,
           text: 'Hey! How was your day? 😊',
           timestamp: '10:30 AM',
+          sentAt: DateTime(2025, 12, 13, 10, 30),
         ),
-        const ChatMessage(
+        ChatMessage(
           id: 'msg-2',
           isFromYou: true,
           text: 'It was great! Just finished the project.',
           timestamp: '10:35 AM',
+          sentAt: DateTime(2025, 12, 13, 10, 35),
+          status: ChatMessageStatus.read,
         ),
-        const ChatMessage(
+        ChatMessage(
           id: 'msg-3',
           isFromYou: false,
           text: "That's amazing! Congratulations! 🎉",
           timestamp: '10:36 AM',
+          sentAt: DateTime(2025, 12, 13, 10, 36),
         ),
-        const ChatMessage(
+        ChatMessage(
           id: 'msg-4',
           isFromYou: false,
           text: "Let's celebrate tonight with dinner?",
           timestamp: '10:37 AM',
+          sentAt: DateTime(2025, 12, 13, 10, 37),
         ),
-        const ChatMessage(
+        ChatMessage(
           id: 'msg-5',
           isFromYou: true,
           text: "Absolutely! Let's go to that new restaurant downtown.",
           timestamp: '10:40 AM',
+          sentAt: DateTime(2025, 12, 13, 10, 40),
+          status: ChatMessageStatus.read,
         ),
       ];
 

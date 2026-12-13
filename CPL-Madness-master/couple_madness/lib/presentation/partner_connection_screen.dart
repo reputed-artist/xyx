@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/seed_data.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/status_badge.dart';
 
 class PartnerConnectionScreen extends StatefulWidget {
   const PartnerConnectionScreen({super.key});
@@ -14,10 +16,14 @@ class PartnerConnectionScreen extends StatefulWidget {
       _PartnerConnectionScreenState();
 }
 
-class _PartnerConnectionScreenState extends State<PartnerConnectionScreen> {
+class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
+    with SingleTickerProviderStateMixin {
   final _phoneController = TextEditingController();
   late Timer _timer;
+  late AnimationController _pulseController;
   DateTime _now = DateTime.now();
+  bool _isSearching = false;
+  bool _foundUser = false;
 
   @override
   void initState() {
@@ -25,16 +31,100 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+      lowerBound: 0.94,
+      upperBound: 1.07,
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _timer.cancel();
+    _pulseController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
   String _pad2(int n) => n.toString().padLeft(2, '0');
+
+  void _handleSearch() {
+    if (_phoneController.text.trim().length < 7) return;
+    setState(() {
+      _isSearching = true;
+      _foundUser = false;
+    });
+    Future.delayed(const Duration(milliseconds: 550), () {
+      if (!mounted) return;
+      setState(() {
+        _isSearching = false;
+        _foundUser = true;
+      });
+    });
+  }
+
+  void _handleSendRequest(AppState appState) {
+    final entered = _phoneController.text.trim();
+    appState.addPendingRequest(
+      PendingPartnerRequest(
+        id: 'req-${DateTime.now().millisecondsSinceEpoch}',
+        name: SeedData.connectionCardName,
+        phone: entered.isEmpty ? SeedData.partnerPhone : entered,
+        imageUrl:
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+        sentTime: 'Just now',
+        message: 'Sent a connection invite 💌',
+      ),
+    );
+    setState(() => _foundUser = false);
+    _phoneController.clear();
+  }
+
+  void _showDisconnectDialog(BuildContext context, AppState appState) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.heart_broken, color: AppTheme.danger, size: 22),
+            SizedBox(width: 8),
+            Text(
+              'Disconnect?',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        content: Text(
+          'This will remove your connection with ${SeedData.connectionCardName}. Your shared timeline will no longer be accessible.',
+          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF777777)),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              appState.disconnectPartner();
+            },
+            child: const Text(
+              'Disconnect',
+              style: TextStyle(
+                color: AppTheme.danger,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,432 +136,922 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen> {
     final hours = diff.inHours % 24;
     final minutes = diff.inMinutes % 60;
     final seconds = diff.inSeconds % 60;
+    final userInitial = appState.user.displayName.isNotEmpty
+        ? appState.user.displayName.substring(0, 1).toUpperCase()
+        : 'Y';
+
+    const steps = [
+      (
+        icon: Icons.search,
+        title: 'Search',
+        desc: "Enter your partner's phone number",
+      ),
+      (
+        icon: Icons.send,
+        title: 'Invite',
+        desc: 'Send a connection request',
+      ),
+      (
+        icon: Icons.check_circle_outline,
+        title: 'Connect',
+        desc: "Partner accepts → you're linked!",
+      ),
+      (
+        icon: Icons.favorite_border,
+        title: 'Share',
+        desc: 'Share timeline & heart pings',
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: AppTheme.connectBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
-          onPressed: () => appState.navigate(AppRoute.home),
-        ),
-        title: const Text(
-          'Partner Connection',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.favorite, color: AppTheme.primary),
-            onPressed: () => appState.navigate(AppRoute.home),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 108),
+      body: Column(
         children: [
-          if (appState.isPartnerConnected)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppTheme.primary, AppTheme.secondary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primary.withOpacity(0.24),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+          // Gradient App Bar matching PartnerConnectionScreen.tsx
+          Container(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top,
+              left: 8,
+              right: 16,
+            ),
+            height: MediaQuery.of(context).padding.top + 60,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFE91E8C), Color(0xFF6B2D8B)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundImage:
-                            const NetworkImage(SeedData.partnerAvatarUrl),
-                        onBackgroundImageError: (_, __) {},
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => appState.navigate(AppRoute.home),
+                    ),
+                    const Text(
+                      'Partner Connection',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  ],
+                ),
+                const Icon(Icons.people, color: Colors.white, size: 22),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 112),
+              children: [
+                // Your Connection Section Header
+                Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.favorite,
+                        color: AppTheme.primary,
+                        size: 16,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Your Connection',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                if (appState.isPartnerConnected)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFE0EE), Color(0xFFEDD6FF)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primary.withOpacity(0.18),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        // Avatars & Heart Row
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              appState.connectedPartnerName,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
+                            SizedBox(
+                              width: 80,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          AppTheme.secondary.withOpacity(0.15),
+                                      border: Border.all(
+                                        color: AppTheme.secondary,
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      userInitial == 'A' ? 'M' : userInitial,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.secondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'You',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF333333),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Connected since ${appState.connectedSinceLabel}',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12.5,
+                            Column(
+                              children: [
+                                ScaleTransition(
+                                  scale: _pulseController,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color:
+                                              AppTheme.primary.withOpacity(0.3),
+                                          blurRadius: 14,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.favorite,
+                                      color: AppTheme.primary,
+                                      size: 28,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '$days days',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(
+                              width: 80,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppTheme.primary,
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                    child: ClipOval(
+                                      child: Image.network(
+                                        SeedData.partnerAvatarUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: AppTheme.primary
+                                              .withOpacity(0.15),
+                                          alignment: Alignment.center,
+                                          child: const Text(
+                                            'P',
+                                            style: TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppTheme.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    SeedData.connectionCardName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF333333),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.22),
-                          borderRadius: BorderRadius.circular(20),
+                        const SizedBox(height: 16),
+
+                        // Status Badge + Connected Since + Live Timer Box
+                        const StatusBadge(
+                          status: BadgeStatus.active,
+                          label: 'Active',
                         ),
-                        child: const Text(
-                          'Connected',
-                          style: TextStyle(
-                            color: Colors.white,
+                        const SizedBox(height: 6),
+                        Text(
+                          'Connected since ${appState.connectedSinceLabel}',
+                          style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF777777),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // Live Together Duration Timer directly below "Connected since"
+                        const SizedBox(height: 10),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 290),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.80),
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.primary.withOpacity(0.10),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: IntrinsicHeight(
+                              child: Row(
+                                children: [
+                                  _TimerUnit(
+                                    value: '$days',
+                                    label: 'Days',
+                                    showDivider: false,
+                                  ),
+                                  _TimerUnit(
+                                    value: _pad2(hours),
+                                    label: 'Hours',
+                                    showDivider: true,
+                                  ),
+                                  _TimerUnit(
+                                    value: _pad2(minutes),
+                                    label: 'Min',
+                                    showDivider: true,
+                                  ),
+                                  _TimerUnit(
+                                    value: _pad2(seconds),
+                                    label: 'Sec',
+                                    showDivider: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 3-Column Stats Bar
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.70),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: IntrinsicHeight(
+                            child: Row(
+                              children: [
+                                const _StatColumn(
+                                  icon: Icons.favorite,
+                                  iconColor: Color(0xFFE91E63),
+                                  value: '${SeedData.totalHeartPings}',
+                                  label: 'Total Pings',
+                                  showDivider: false,
+                                ),
+                                _StatColumn(
+                                  icon: Icons.verified_user_outlined,
+                                  iconColor: AppTheme.secondary,
+                                  value:
+                                      '${appState.coupleGameStats.activitiesCompleted}',
+                                  label: 'Activities',
+                                  showDivider: true,
+                                ),
+                                _StatColumn(
+                                  icon: Icons.calendar_today,
+                                  iconColor: AppTheme.primary,
+                                  value: '$days',
+                                  label: 'Days Together',
+                                  showDivider: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Action Buttons
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    appState.navigate(AppRoute.chat),
+                                icon: const Icon(Icons.chat_bubble_outline,
+                                    size: 16),
+                                label: const Text('Message'),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor:
+                                      AppTheme.primary.withOpacity(0.25),
+                                  foregroundColor: AppTheme.primary,
+                                  side: BorderSide(
+                                    color: AppTheme.primary.withOpacity(0.50),
+                                  ),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 11),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    _showDisconnectDialog(context, appState),
+                                icon: const Icon(Icons.heart_broken_outlined,
+                                    size: 16),
+                                label: const Text('Disconnect'),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor:
+                                      AppTheme.danger.withOpacity(0.08),
+                                  foregroundColor: AppTheme.danger,
+                                  side: BorderSide(
+                                    color: AppTheme.danger.withOpacity(0.25),
+                                  ),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 11),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  )
+                else
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: const Border(
+                        left: BorderSide(color: AppTheme.primary, width: 3),
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primary.withOpacity(0.10),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Row(
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withOpacity(0.10),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.person_add_alt_1,
+                                color: AppTheme.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Find Your Partner',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF333333),
+                                    ),
+                                  ),
+                                  Text(
+                                    'Enter their phone number to connect',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF777777),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(
+                              Icons.phone,
+                              size: 18,
+                              color: AppTheme.primary,
+                            ),
+                            suffixIcon: _phoneController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close, size: 18),
+                                    onPressed: () {
+                                      _phoneController.clear();
+                                      setState(() => _foundUser = false);
+                                    },
+                                  )
+                                : null,
+                            hintText: '+1 (555) 381-9204',
+                            filled: true,
+                            fillColor: const Color(0xFFFAFAFA),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFE0E0E0)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFE0E0E0)),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide:
+                                  const BorderSide(color: AppTheme.primary),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [AppTheme.primary, AppTheme.secondary],
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: ElevatedButton.icon(
+                              onPressed: (_isSearching ||
+                                      _phoneController.text.trim().length < 7)
+                                  ? null
+                                  : _handleSearch,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                disabledBackgroundColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: const Icon(Icons.search, size: 18),
+                              label: Text(
+                                _isSearching
+                                    ? 'Searching...'
+                                    : 'Search Partner',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_foundUser) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.success.withOpacity(0.06),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.success.withOpacity(0.30),
+                              ),
+                            ),
+                            child: Row(
                               children: [
-                                Icon(Icons.favorite,
-                                    color: Colors.white, size: 13),
-                                SizedBox(width: 5),
-                                Text(
-                                  'TOGETHER FOR',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.0,
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withOpacity(0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'S',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        SeedData.connectionCardName,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF333333),
+                                        ),
+                                      ),
+                                      Text(
+                                        _phoneController.text.trim().isEmpty
+                                            ? SeedData.partnerPhone
+                                            : _phoneController.text.trim(),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF777777),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed: () => _handleSendRequest(appState),
+                                  icon: const Icon(Icons.favorite, size: 14),
+                                  label: const Text('Connect'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.primary,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(24),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            Text(
-                              'Live Timer',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.75),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            _TimerCell(value: '$days', label: 'Days'),
-                            const SizedBox(width: 6),
-                            _TimerCell(value: _pad2(hours), label: 'Hours'),
-                            const SizedBox(width: 6),
-                            _TimerCell(value: _pad2(minutes), label: 'Min'),
-                            const SizedBox(width: 6),
-                            _TimerCell(value: _pad2(seconds), label: 'Sec'),
-                          ],
-                        ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+
+                // Pending Requests Section
+                if (appState.pendingRequests.isNotEmpty) ...[
+                  const SizedBox(height: 22),
                   Row(
                     children: [
-                      _MiniStat(value: '$days', label: 'Days'),
-                      const SizedBox(width: 10),
-                      const _MiniStat(value: '1,842', label: 'Pings'),
-                      const SizedBox(width: 10),
-                      _MiniStat(
-                        value:
-                            '${appState.coupleGameStats.activitiesCompleted}',
-                        label: 'Activities',
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: AppTheme.warning.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.send,
+                          color: AppTheme.warning,
+                          size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Pending Requests',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => appState.navigate(AppRoute.chat),
-                          icon: const Icon(Icons.chat_bubble, size: 16),
-                          label: const Text('Message'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppTheme.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                  const SizedBox(height: 10),
+                  ...appState.pendingRequests.map(
+                    (req) => Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: const Border(
+                          left: BorderSide(color: AppTheme.warning, width: 3),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.warning.withOpacity(0.10),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: appState.disconnectPartner,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(color: Colors.white.withOpacity(0.6)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text('Disconnect'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                children: [
-                  const Icon(Icons.link_off,
-                      color: AppTheme.textMuted, size: 36),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Not connected yet',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Accept a pending request or invite your partner by phone number below.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => appState.connectPartner(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('Reconnect with Priya'),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 18),
-          const Text(
-            'Pending Requests',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (appState.pendingRequests.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Text(
-                'No pending partner requests right now.',
-                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-              ),
-            )
-          else
-            ...appState.pendingRequests.map(
-              (req) => Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 22,
-                          backgroundImage: NetworkImage(req.imageUrl),
-                          onBackgroundImageError: (_, __) {},
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                req.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
+                              Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppTheme.primary.withOpacity(0.30),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 23,
+                                  backgroundImage: NetworkImage(req.imageUrl),
+                                  onBackgroundImageError: (_, __) {},
                                 ),
                               ),
-                              Text(
-                                '${req.phone} · ${req.sentTime}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      req.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                        color: Color(0xFF333333),
+                                      ),
+                                    ),
+                                    Text(
+                                      req.phone,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF777777),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  const StatusBadge(
+                                    status: BadgeStatus.pending,
+                                    label: 'Pending',
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    req.sentTime,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF777777),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          if (req.message.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withOpacity(0.06),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.format_quote,
+                                    size: 14,
+                                    color: AppTheme.primary.withOpacity(0.60),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      req.message,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontStyle: FontStyle.italic,
+                                        color: Color(0xFF333333),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              OutlinedButton(
+                                onPressed: () =>
+                                    appState.declinePendingRequest(req.id),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor:
+                                      AppTheme.danger.withOpacity(0.08),
+                                  foregroundColor: AppTheme.danger,
+                                  side: BorderSide(
+                                    color: AppTheme.danger.withOpacity(0.25),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Decline',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                onPressed: () =>
+                                    appState.acceptPendingRequest(req.id),
+                                icon: const Icon(Icons.favorite, size: 14),
+                                label: const Text('Accept'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.success,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
+                // How It Works Card
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primary.withOpacity(0.07),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'How it works',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF333333),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (int i = 0; i < steps.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(
+                              bottom: i == steps.length - 1 ? 0 : 10),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primary.withOpacity(0.10),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '${i + 1}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Icon(steps[i].icon,
+                                  size: 18, color: AppTheme.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: RichText(
+                                  text: TextSpan(
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF333333),
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: '${steps[i].title}  ',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      TextSpan(text: steps[i].desc),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    if (req.message.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        req.message,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
                     ],
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () =>
-                                appState.acceptPendingRequest(req.id),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.success,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text('Accept'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () =>
-                                appState.declinePendingRequest(req.id),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.danger,
-                              side: const BorderSide(color: AppTheme.danger),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text('Decline'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 18),
-          const Text(
-            'Find Partner by Phone',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.phone, size: 18),
-                      hintText: '+1 (555) 000-0000',
-                      filled: true,
-                      fillColor: AppTheme.background,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    final phone = _phoneController.text.trim();
-                    if (phone.isEmpty) return;
-                    appState.addPendingRequest(
-                      PendingPartnerRequest(
-                        id: 'req-${DateTime.now().millisecondsSinceEpoch}',
-                        name: 'Invited Partner',
-                        phone: phone,
-                        imageUrl: SeedData.partnerAvatarUrl,
-                        sentTime: 'Just now',
-                        message: 'Sent connection invite',
-                      ),
-                    );
-                    _phoneController.clear();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text('Send'),
                 ),
               ],
             ),
@@ -482,37 +1062,53 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen> {
   }
 }
 
-class _TimerCell extends StatelessWidget {
+class _TimerUnit extends StatelessWidget {
   final String value;
   final String label;
+  final bool showDivider;
 
-  const _TimerCell({required this.value, required this.label});
+  const _TimerUnit({
+    required this.value,
+    required this.label,
+    required this.showDivider,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.14),
-          borderRadius: BorderRadius.circular(12),
+          border: showDivider
+              ? Border(
+                  left: BorderSide(
+                    color: AppTheme.primary.withOpacity(0.15),
+                    width: 1,
+                  ),
+                )
+              : null,
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.primary,
+                height: 1.2,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
+            const SizedBox(height: 2),
             Text(
               label.toUpperCase(),
               style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 9.5,
+                fontSize: 9,
                 fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                color: Color(0xFF777777),
               ),
             ),
           ],
@@ -522,36 +1118,54 @@ class _TimerCell extends StatelessWidget {
   }
 }
 
-class _MiniStat extends StatelessWidget {
+class _StatColumn extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
   final String value;
   final String label;
+  final bool showDivider;
 
-  const _MiniStat({required this.value, required this.label});
+  const _StatColumn({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+    required this.showDivider,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.15),
-          borderRadius: BorderRadius.circular(14),
+          border: showDivider
+              ? Border(
+                  left: BorderSide(
+                    color: AppTheme.primary.withOpacity(0.15),
+                    width: 1,
+                  ),
+                )
+              : null,
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(icon, color: iconColor, size: 16),
+            const SizedBox(height: 3),
             Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
+                color: Color(0xFF333333),
               ),
             ),
             Text(
               label,
               style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF777777),
               ),
             ),
           ],

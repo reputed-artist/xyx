@@ -77,6 +77,48 @@ class UserProfile {
   }
 }
 
+class MomentComment {
+  final String id;
+  final PartnerRole authorRole;
+  final String authorName;
+  final String authorAvatarUrl;
+  final String text;
+  final DateTime createdAt;
+  final int likeCount;
+  final List<PartnerRole> likedByRoles;
+  final List<MomentComment> replies;
+
+  const MomentComment({
+    required this.id,
+    required this.authorRole,
+    required this.authorName,
+    required this.authorAvatarUrl,
+    required this.text,
+    required this.createdAt,
+    this.likeCount = 0,
+    this.likedByRoles = const [],
+    this.replies = const [],
+  });
+
+  MomentComment copyWith({
+    int? likeCount,
+    List<PartnerRole>? likedByRoles,
+    List<MomentComment>? replies,
+  }) {
+    return MomentComment(
+      id: id,
+      authorRole: authorRole,
+      authorName: authorName,
+      authorAvatarUrl: authorAvatarUrl,
+      text: text,
+      createdAt: createdAt,
+      likeCount: likeCount ?? this.likeCount,
+      likedByRoles: likedByRoles ?? this.likedByRoles,
+      replies: replies ?? this.replies,
+    );
+  }
+}
+
 class MomentItem {
   final String id;
   final String userId;
@@ -85,10 +127,12 @@ class MomentItem {
   final String text;
   final String? imageUrl;
   final Uint8List? imageBytes;
+  final List<Uint8List> imageBytesList;
   final String? videoName;
   final int heartCount;
   final DateTime createdAt;
   final bool isLiked;
+  final List<MomentComment> comments;
   final LinkedActivityType? linkedType;
   final String? linkedId;
   final String? linkedTitle;
@@ -106,10 +150,12 @@ class MomentItem {
     required this.text,
     this.imageUrl,
     this.imageBytes,
+    this.imageBytesList = const [],
     this.videoName,
     required this.heartCount,
     required this.createdAt,
     required this.isLiked,
+    this.comments = const [],
     this.linkedType,
     this.linkedId,
     this.linkedTitle,
@@ -123,6 +169,7 @@ class MomentItem {
   MomentItem copyWith({
     int? heartCount,
     bool? isLiked,
+    List<MomentComment>? comments,
     ProofStatus? proofStatus,
     String? proofRejectionReason,
     bool clearRejectionReason = false,
@@ -135,10 +182,12 @@ class MomentItem {
       text: text,
       imageUrl: imageUrl,
       imageBytes: imageBytes,
+      imageBytesList: imageBytesList,
       videoName: videoName,
       heartCount: heartCount ?? this.heartCount,
       createdAt: createdAt,
       isLiked: isLiked ?? this.isLiked,
+      comments: comments ?? this.comments,
       linkedType: linkedType,
       linkedId: linkedId,
       linkedTitle: linkedTitle,
@@ -349,18 +398,56 @@ class LifeGoalItem {
   }
 }
 
+enum ChatMessageStatus { sent, delivered, read }
+
+enum ChatAttachmentType { image, video, music, contact, voice }
+
+class ChatAttachment {
+  final ChatAttachmentType type;
+  final String title;
+  final String? subtitle;
+  final Uint8List? imageBytes;
+  final int? durationSec;
+
+  const ChatAttachment({
+    required this.type,
+    required this.title,
+    this.subtitle,
+    this.imageBytes,
+    this.durationSec,
+  });
+}
+
 class ChatMessage {
   final String id;
   final bool isFromYou;
   final String text;
   final String timestamp;
+  final DateTime sentAt;
+  final ChatMessageStatus? status;
+  final ChatAttachment? attachment;
 
   const ChatMessage({
     required this.id,
     required this.isFromYou,
     required this.text,
     required this.timestamp,
+    required this.sentAt,
+    this.status,
+    this.attachment,
   });
+
+  ChatMessage copyWith({ChatMessageStatus? status}) {
+    return ChatMessage(
+      id: id,
+      isFromYou: isFromYou,
+      text: text,
+      timestamp: timestamp,
+      sentAt: sentAt,
+      status: status ?? this.status,
+      attachment: attachment,
+    );
+  }
 }
 
 class NotificationItem {

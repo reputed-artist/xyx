@@ -3,9 +3,11 @@ import {
   AppRoute,
   ChallengeItem,
   ChallengeSuggestion,
+  ChatAttachment,
   ChatMessage,
   LifeGoalItem,
   Moment,
+  MomentComment,
   NotificationItem,
   PartnerRole,
   PendingPartnerRequest,
@@ -69,7 +71,6 @@ interface AppContextValue {
   isAuthenticated: boolean;
   user: UserProfile;
   activeRole: PartnerRole;
-  switchActiveRole: (role: PartnerRole) => void;
   signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signUp: (data: {
     displayName: string;
@@ -97,11 +98,18 @@ interface AppContextValue {
     >
   ) => string;
   toggleMomentLike: (momentId: string) => void;
+  addMomentComment: (momentId: string, text: string, parentCommentId?: string) => void;
+  toggleMomentCommentLike: (
+    momentId: string,
+    commentId: string,
+    replyId?: string
+  ) => void;
   submitActivityProof: (input: {
     linkedType: 'plan' | 'challenge' | 'goal';
     linkedId: string;
     text: string;
     imageUrl?: string;
+    imageUrls?: string[];
     locationTag?: string;
   }) => void;
   verifyProofMoment: (momentId: string, approved: boolean, reason?: string) => void;
@@ -159,7 +167,10 @@ interface AppContextValue {
 
   // Chat
   messages: ChatMessage[];
-  sendMessage: (text: string) => void;
+  sendMessage: (
+    text: string,
+    options?: { attachment?: ChatAttachment; sentAt?: string }
+  ) => void;
 
   // Notifications
   notifications: NotificationItem[];
@@ -244,7 +255,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   });
 
   const [plansSubTab, setPlansSubTab] = useState<PlansSubTab>('scheduled');
-  const [activeRole, setActiveRole] = useState<PartnerRole>('male');
 
   const [user, setUser] = useState<UserProfile>(() => {
     try {
@@ -258,6 +268,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     return DEMO_USER_PROFILE;
   });
+
+  const activeRole: PartnerRole = user.gender === 'female' ? 'female' : 'male';
 
   const [moments, setMoments] = useState<Moment[]>(INITIAL_MOMENTS);
   const [dailyHeartCount, setDailyHeartCount] = useState<number>(0);
@@ -380,16 +392,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const switchActiveRole = (role: PartnerRole) => {
-    setActiveRole(role);
-    showToast(
-      role === 'male'
-        ? 'Switched view to Arjun (Male Partner)'
-        : 'Switched view to Priya (Female Partner)',
-      'info'
-    );
-  };
-
   const signIn = async (email: string, password: string) => {
     await new Promise((r) => setTimeout(r, 400));
     const normalized = email.trim().toLowerCase();
@@ -425,7 +427,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       statusLine: data.statusLine.trim() || '💕 Living our love story',
       bio: data.statusLine.trim() || 'Living our love story one moment at a time 💕',
     });
-    setActiveRole(data.gender === 'female' ? 'female' : 'male');
     setIsAuthenticated(true);
     setRoute('home');
   };
@@ -453,7 +454,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       authorName: isFemale ? PARTNER_INFO.name : 'You',
       authorAvatarUrl: isFemale ? PARTNER_INFO.avatarUrl : user.avatarUrl,
       text: input.text,
-      imageUrl: input.imageUrl,
+      imageUrl: input.imageUrl ?? input.imageUrls?.[0],
+      imageUrls: input.imageUrls,
       videoName: input.videoName,
       heartCount: 0,
       createdAt: new Date().toISOString(),
@@ -527,6 +529,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     linkedId,
     text,
     imageUrl,
+    imageUrls,
     locationTag,
   }) => {
     let linkedTitle = 'Activity';
@@ -547,7 +550,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
     addMoment({
       text,
-      imageUrl,
+      imageUrl: imageUrl ?? imageUrls?.[0],
+      imageUrls,
       linkedType,
       linkedId,
       linkedTitle,
@@ -647,6 +651,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           : m
       )
+    );
+  };
+
+  const addMomentComment = (
+    momentId: string,
+    text: string,
+    parentCommentId?: string
+  ) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const isFemale = activeRole === 'female';
+    const newComment: MomentComment = {
+      id: `mc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      authorRole: activeRole,
+      authorName: isFemale ? connectedPartnerName.split(' ')[0] || 'Priya' : user.displayName.split(' ')[0] || 'Arjun',
+      authorAvatarUrl: isFemale ? PARTNER_INFO.avatarUrl : user.avatarUrl,
+      text: trimmed,
+      createdAt: new Date().toISOString(),
+      likeCount: 0,
+      likedByRoles: [],
+      replies: parentCommentId ? undefined : [],
+    };
+
+    setMoments((prev) =>
+      prev.map((m) => {
+        if (m.id !== momentId) return m;
+        const existing = m.comments ?? [];
+        if (!parentCommentId) {
+          return { ...m, comments: [...existing, newComment] };
+        }
+        return {
+          ...m,
+          comments: existing.map((c) =>
+            c.id === parentCommentId
+              ? { ...c, replies: [...(c.replies ?? []), newComment] }
+              : c
+          ),
+        };
+      })
+    );
+  };
+
+  const toggleMomentCommentLike = (
+    momentId: string,
+    commentId: string,
+    replyId?: string
+  ) => {
+    const toggleItem = (item: MomentComment): MomentComment => {
+      const alreadyLiked = item.likedByRoles.includes(activeRole);
+      const nextRoles = alreadyLiked
+        ? item.likedByRoles.filter((r) => r !== activeRole)
+        : [...item.likedByRoles, activeRole];
+      return {
+        ...item,
+        likedByRoles: nextRoles,
+        likeCount: alreadyLiked
+          ? Math.max(0, item.likeCount - 1)
+          : item.likeCount + 1,
+      };
+    };
+
+    setMoments((prev) =>
+      prev.map((m) => {
+        if (m.id !== momentId) return m;
+        return {
+          ...m,
+          comments: (m.comments ?? []).map((c) => {
+            if (c.id !== commentId) return c;
+            if (!replyId) return toggleItem(c);
+            return {
+              ...c,
+              replies: (c.replies ?? []).map((r) =>
+                r.id === replyId ? toggleItem(r) : r
+              ),
+            };
+          }),
+        };
+      })
     );
   };
 
@@ -919,23 +1001,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     );
   };
 
-  const sendMessage = (text: string) => {
+  const sendMessage = (
+    text: string,
+    options?: { attachment?: ChatAttachment; sentAt?: string }
+  ) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    const now = new Date();
+    if (!trimmed && !options?.attachment) return;
+    const now = options?.sentAt ? new Date(options.sentAt) : new Date();
     const formatted = now.toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
     });
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `msg-${Date.now()}`,
-        sender: 'you',
-        text: trimmed,
-        timestamp: formatted,
-      },
-    ]);
+    const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newMsg: ChatMessage = {
+      id: msgId,
+      sender: 'you',
+      text: trimmed,
+      timestamp: formatted,
+      sentAt: now.toISOString(),
+      status: 'sent',
+      attachment: options?.attachment,
+    };
+    setMessages((prev) => [...prev, newMsg]);
+
+    window.setTimeout(() => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId && m.status === 'sent' ? { ...m, status: 'delivered' } : m
+        )
+      );
+    }, 750);
+
+    window.setTimeout(() => {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId && m.status !== 'read' ? { ...m, status: 'read' } : m
+        )
+      );
+    }, 2200);
   };
 
   const unreadNotifCount = notifications.filter((n) => n.unread).length;
@@ -1233,7 +1336,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         isAuthenticated,
         user,
         activeRole,
-        switchActiveRole,
         signIn,
         signUp,
         bypassLogin,
@@ -1242,6 +1344,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         moments,
         addMoment,
         toggleMomentLike,
+        addMomentComment,
+        toggleMomentCommentLike,
         submitActivityProof,
         verifyProofMoment,
         dailyHeartCount,

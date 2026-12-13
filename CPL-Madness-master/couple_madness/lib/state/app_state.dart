@@ -13,7 +13,6 @@ class AppState extends ChangeNotifier {
   AppRoute _route = AppRoute.home;
   PlansSubTab _plansSubTab = PlansSubTab.scheduled;
   bool _isAuthenticated = true; // Temporary login bypass enabled
-  PartnerRole _activeRole = PartnerRole.male;
 
   bool _pinEnabled = false;
   String _pinCode = '';
@@ -55,7 +54,8 @@ class AppState extends ChangeNotifier {
   AppRoute get route => _route;
   PlansSubTab get plansSubTab => _plansSubTab;
   bool get isAuthenticated => _isAuthenticated;
-  PartnerRole get activeRole => _activeRole;
+  PartnerRole get activeRole =>
+      _user.gender == 'female' ? PartnerRole.female : PartnerRole.male;
   bool get pinEnabled => _pinEnabled;
   bool get isAppLocked => _isAppLocked;
   UserProfile get user => _user;
@@ -123,16 +123,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void switchActiveRole(PartnerRole role) {
-    _activeRole = role;
-    showToast(
-      role == PartnerRole.male
-          ? 'Switched view to Arjun (Male Partner)'
-          : 'Switched view to Priya (Female Partner)',
-      const Color(0xFF2980B9),
-    );
-  }
-
   // Auth & Temporary Login Bypass
   Future<bool> signIn(String email, String password) async {
     final normalized = email.trim().toLowerCase();
@@ -167,7 +157,6 @@ class AppState extends ChangeNotifier {
           ? 'Living our love story one moment at a time 💕'
           : statusLine.trim(),
     );
-    _activeRole = gender == 'female' ? PartnerRole.female : PartnerRole.male;
     _isAuthenticated = true;
     _route = AppRoute.home;
     final prefs = await SharedPreferences.getInstance();
@@ -293,6 +282,7 @@ class AppState extends ChangeNotifier {
     required String text,
     String? imageUrl,
     Uint8List? imageBytes,
+    List<Uint8List> imageBytesList = const [],
     String? videoName,
     LinkedActivityType? linkedType,
     String? linkedId,
@@ -303,7 +293,9 @@ class AppState extends ChangeNotifier {
     String? proofLocation,
   }) {
     final id = 'm-${DateTime.now().millisecondsSinceEpoch}';
-    final isFemale = _activeRole == PartnerRole.female;
+    final isFemale = activeRole == PartnerRole.female;
+    final resolvedPrimaryBytes =
+        imageBytes ?? (imageBytesList.isNotEmpty ? imageBytesList.first : null);
     final item = MomentItem(
       id: id,
       userId: isFemale ? SeedData.partnerId : _user.id,
@@ -311,7 +303,8 @@ class AppState extends ChangeNotifier {
       authorAvatarUrl: isFemale ? SeedData.partnerAvatarUrl : _user.avatarUrl,
       text: text,
       imageUrl: imageUrl,
-      imageBytes: imageBytes,
+      imageBytes: resolvedPrimaryBytes,
+      imageBytesList: imageBytesList,
       videoName: videoName,
       heartCount: 0,
       createdAt: DateTime.now(),
@@ -406,7 +399,7 @@ class AppState extends ChangeNotifier {
       linkedId: linkedId,
       linkedTitle: linkedTitle,
       proofStatus: ProofStatus.pendingVerification,
-      proofSubmittedBy: _activeRole,
+      proofSubmittedBy: activeRole,
       proofTimestamp: stamp,
       proofLocation:
           (locationTag == null || locationTag.trim().isEmpty)
@@ -506,11 +499,87 @@ class AppState extends ChangeNotifier {
         .map((m) => m.id == momentId
             ? m.copyWith(
                 isLiked: !m.isLiked,
-                heartCount:
-                    m.isLiked ? max(0, m.heartCount - 1) : m.heartCount + 1,
+                heartCount: m.isLiked
+                    ? max<int>(0, m.heartCount - 1)
+                    : m.heartCount + 1,
               )
             : m)
         .toList();
+    notifyListeners();
+  }
+
+  void addMomentComment(
+    String momentId,
+    String text, {
+    String? parentCommentId,
+  }) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    final isFemale = activeRole == PartnerRole.female;
+    final displayName = isFemale
+        ? _connectedPartnerName.split(' ').first
+        : _user.displayName.split(' ').first;
+
+    final entry = MomentComment(
+      id: 'mc-${DateTime.now().millisecondsSinceEpoch}',
+      authorRole: activeRole,
+      authorName: displayName,
+      authorAvatarUrl: isFemale ? SeedData.partnerAvatarUrl : _user.avatarUrl,
+      text: trimmed,
+      createdAt: DateTime.now(),
+      likeCount: 0,
+      likedByRoles: const [],
+      replies: const [],
+    );
+
+    _moments = _moments.map((m) {
+      if (m.id != momentId) return m;
+      if (parentCommentId == null) {
+        return m.copyWith(comments: [...m.comments, entry]);
+      }
+      return m.copyWith(
+        comments: m.comments
+            .map((c) => c.id == parentCommentId
+                ? c.copyWith(replies: [...c.replies, entry])
+                : c)
+            .toList(),
+      );
+    }).toList();
+    notifyListeners();
+  }
+
+  void toggleMomentCommentLike(
+    String momentId,
+    String commentId, {
+    String? replyId,
+  }) {
+    MomentComment toggleItem(MomentComment item) {
+      final alreadyLiked = item.likedByRoles.contains(activeRole);
+      final nextRoles = alreadyLiked
+          ? item.likedByRoles.where((r) => r != activeRole).toList()
+          : [...item.likedByRoles, activeRole];
+      return item.copyWith(
+        likedByRoles: nextRoles,
+        likeCount: alreadyLiked
+            ? max<int>(0, item.likeCount - 1)
+            : item.likeCount + 1,
+      );
+    }
+
+    _moments = _moments.map((m) {
+      if (m.id != momentId) return m;
+      return m.copyWith(
+        comments: m.comments.map((c) {
+          if (c.id != commentId) return c;
+          if (replyId == null) return toggleItem(c);
+          return c.copyWith(
+            replies: c.replies
+                .map((r) => r.id == replyId ? toggleItem(r) : r)
+                .toList(),
+          );
+        }).toList(),
+      );
+    }).toList();
     notifyListeners();
   }
 
@@ -529,8 +598,8 @@ class AppState extends ChangeNotifier {
     Color? color,
   }) {
     final targetPartner =
-        _activeRole == PartnerRole.male ? PartnerRole.female : PartnerRole.male;
-    final senderLabel = _activeRole == PartnerRole.male ? 'Arjun' : 'Priya';
+        activeRole == PartnerRole.male ? PartnerRole.female : PartnerRole.male;
+    final senderLabel = activeRole == PartnerRole.male ? 'Arjun' : 'Priya';
     final receiverLabel = targetPartner == PartnerRole.male ? 'Arjun' : 'Priya';
 
     final newReq = PlanItem(
@@ -545,14 +614,14 @@ class AppState extends ChangeNotifier {
           : 'Plan schedule request sent from $senderLabel to $receiverLabel.',
       iconName: iconName ?? 'event',
       color: color ??
-          (_activeRole == PartnerRole.male
+          (activeRole == PartnerRole.male
               ? const Color(0xFF9B59B6)
               : const Color(0xFFE8445A)),
       status: BadgeStatus.pending,
       statusLabel: 'Requested',
       isRequest: true,
       requestStatus: PlanRequestStatus.pending,
-      requestedBy: _activeRole,
+      requestedBy: activeRole,
       requestedTo: targetPartner,
     );
     _plans = [newReq, ..._plans];
@@ -674,8 +743,8 @@ class AppState extends ChangeNotifier {
     required String rewardOrStake,
   }) {
     final targetPartner =
-        _activeRole == PartnerRole.male ? PartnerRole.female : PartnerRole.male;
-    final senderLabel = _activeRole == PartnerRole.male ? 'Arjun' : 'Priya';
+        activeRole == PartnerRole.male ? PartnerRole.female : PartnerRole.male;
+    final senderLabel = activeRole == PartnerRole.male ? 'Arjun' : 'Priya';
     final receiverLabel = targetPartner == PartnerRole.male ? 'Arjun' : 'Priya';
 
     final newChallenge = ChallengeItem(
@@ -686,11 +755,11 @@ class AppState extends ChangeNotifier {
       rewardOrStake: rewardOrStake.trim().isEmpty
           ? 'Winner picks next date spot'
           : rewardOrStake.trim(),
-      createdBy: _activeRole,
+      createdBy: activeRole,
       targetPartner: targetPartner,
       status: ChallengeStatus.pending,
       proofStatus: ProofStatus.none,
-      color: _activeRole == PartnerRole.male
+      color: activeRole == PartnerRole.male
           ? const Color(0xFF9B59B6)
           : const Color(0xFFE8445A),
     );
@@ -754,7 +823,7 @@ class AppState extends ChangeNotifier {
       targetDate: targetDate.trim().isEmpty ? 'This Year' : targetDate.trim(),
       description:
           description.trim().isEmpty ? 'Shared couple milestone.' : description.trim(),
-      createdBy: _activeRole,
+      createdBy: activeRole,
       visibility: visibility,
       status: LifeGoalStatus.active,
       proofStatus: ProofStatus.none,
@@ -788,25 +857,70 @@ class AppState extends ChangeNotifier {
   }
 
   // Chat
-  void sendMessage(String text) {
+  void sendMessage(
+    String text, {
+    ChatAttachment? attachment,
+    DateTime? sentAt,
+  }) {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
-    final now = TimeOfDay.now();
+    if (trimmed.isEmpty && attachment == null) return;
+    final dt = sentAt ?? DateTime.now();
+    final tod = TimeOfDay.fromDateTime(dt);
     final formatted =
-        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+        '${tod.hourOfPeriod == 0 ? 12 : tod.hourOfPeriod}:${tod.minute.toString().padLeft(2, '0')} ${tod.period == DayPeriod.am ? 'AM' : 'PM'}';
+    final msgId = 'msg-${DateTime.now().millisecondsSinceEpoch}';
     _messages = [
       ..._messages,
       ChatMessage(
-        id: 'msg-${DateTime.now().millisecondsSinceEpoch}',
+        id: msgId,
         isFromYou: true,
         text: trimmed,
         timestamp: formatted,
+        sentAt: dt,
+        status: ChatMessageStatus.sent,
+        attachment: attachment,
       ),
     ];
     notifyListeners();
+
+    Future.delayed(const Duration(milliseconds: 750), () {
+      _messages = _messages
+          .map((m) => m.id == msgId && m.status == ChatMessageStatus.sent
+              ? m.copyWith(status: ChatMessageStatus.delivered)
+              : m)
+          .toList();
+      notifyListeners();
+    });
+
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      _messages = _messages
+          .map((m) => m.id == msgId && m.status != ChatMessageStatus.read
+              ? m.copyWith(status: ChatMessageStatus.read)
+              : m)
+          .toList();
+      notifyListeners();
+    });
   }
 
   // Partner Connection
+  String _formatLongDate(DateTime d) {
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${months[d.month - 1]} ${d.day}, ${d.year}';
+  }
+
   void disconnectPartner() {
     _isPartnerConnected = false;
     showToast('Partner disconnected.', const Color(0xFF1A1A2E));
@@ -814,8 +928,9 @@ class AppState extends ChangeNotifier {
 
   void connectPartner([String? name]) {
     if (!_isPartnerConnected) {
-      _connectedSinceDate = DateTime.now();
-      _connectedSinceLabel = 'Today';
+      final now = DateTime.now();
+      _connectedSinceDate = now;
+      _connectedSinceLabel = _formatLongDate(now);
     }
     _isPartnerConnected = true;
     if (name != null && name.isNotEmpty) {
@@ -834,8 +949,9 @@ class AppState extends ChangeNotifier {
     );
     _pendingRequests = _pendingRequests.where((r) => r.id != id).toList();
     if (!_isPartnerConnected) {
-      _connectedSinceDate = DateTime.now();
-      _connectedSinceLabel = 'Today';
+      final now = DateTime.now();
+      _connectedSinceDate = now;
+      _connectedSinceLabel = _formatLongDate(now);
     }
     _isPartnerConnected = true;
     _connectedPartnerName = req.name;
@@ -956,13 +1072,13 @@ class AppState extends ChangeNotifier {
     final totalAccepted = maleAcceptedCount + femaleAcceptedCount;
     final totalRejected = rejectedPlans + rejectedChallenges;
 
-    final xp = activitiesCompleted * 75 +
+    final int xp = activitiesCompleted * 75 +
         verifiedProofsCount * 40 +
         goalsAchieved * 110 +
         _lifeGoals.length * 25 +
         plansImplemented * 35 +
         totalAccepted * 45 +
-        min(120, _totalHeartPulses ~/ 3);
+        min<int>(120, _totalHeartPulses ~/ 3);
 
     const tiers = [
       (level: 1, min: 0, max: 200, title: 'Spark Duo'),
@@ -991,9 +1107,10 @@ class AppState extends ChangeNotifier {
       nextXp = floorXp + 450;
     }
 
-    final progress = (((xp - floorXp) / max(1, nextXp - floorXp)) * 100)
+    final int progress = (((xp - floorXp) / max<int>(1, nextXp - floorXp)) * 100)
         .round()
-        .clamp(4, 100);
+        .clamp(4, 100)
+        .toInt();
 
     final acceptanceRate = totalAccepted + totalRejected > 0
         ? totalAccepted / (totalAccepted + totalRejected)
@@ -1001,21 +1118,22 @@ class AppState extends ChangeNotifier {
     final balanceRatio = totalAccepted > 0
         ? 1 -
             (maleAcceptedCount - femaleAcceptedCount).abs() /
-                max(1, totalAccepted + 1)
+                max<int>(1, totalAccepted + 1)
         : 0.8;
     final proofMomentCount = _moments.where((m) => m.proofStatus != null).length;
     final proofTrust =
         proofMomentCount > 0 ? verifiedProofsCount / proofMomentCount : 0.85;
-    final goalMomentum = min(1.0, (goalsAchieved + activitiesCompleted) / 5);
+    final double goalMomentum =
+        min<double>(1.0, (goalsAchieved + activitiesCompleted) / 5);
 
-    final rawCompat = (52 +
+    final int rawCompat = (52 +
             acceptanceRate * 18 +
             balanceRatio * 12 +
             proofTrust * 10 +
             goalMomentum * 8)
         .round();
-    final compatibilityPercent =
-        _isPartnerConnected ? rawCompat.clamp(55, 100) : 0;
+    final int compatibilityPercent =
+        _isPartnerConnected ? rawCompat.clamp(55, 100).toInt() : 0;
 
     final compatTier = compatibilityPercent >= 92
         ? 'Unbreakable Bond'

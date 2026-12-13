@@ -254,6 +254,128 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
     );
   }
 
+  void _openPlanActionSheet(
+    BuildContext context,
+    AppState appState,
+    PlanItem plan,
+  ) {
+    final timeCtrl = TextEditingController(text: plan.time);
+    final reasonCtrl = TextEditingController(text: plan.reasonNote ?? '');
+    bool showReschedule = false;
+    bool showReason = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+              20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  plan.title,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  plan.time,
+                  style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primary),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  plan.details,
+                  style: const TextStyle(
+                      fontSize: 13, color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                if (showReschedule) ...[
+                  TextField(
+                    controller: timeCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'New Date & Time'),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      if (timeCtrl.text.trim().isEmpty) return;
+                      appState.reschedulePlan(plan.id, timeCtrl.text.trim());
+                      Navigator.of(ctx).pop();
+                    },
+                    child: const Text('Save New Time'),
+                  ),
+                ] else if (showReason) ...[
+                  TextField(
+                    controller: reasonCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                        labelText: 'Reason / Note for Partner'),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.warning,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      if (reasonCtrl.text.trim().isEmpty) return;
+                      appState.givePlanReason(
+                          plan.id, reasonCtrl.text.trim());
+                      Navigator.of(ctx).pop();
+                    },
+                    child: const Text('Send Note'),
+                  ),
+                ] else ...[
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      appState.markPlanDone(plan.id);
+                      Navigator.of(ctx).pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.success,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text('Mark Done'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        setLocal(() => showReschedule = true),
+                    icon: const Icon(Icons.schedule, size: 18),
+                    label: const Text('Reschedule'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => setLocal(() => showReason = true),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: const Text('Give Reason'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _openNewPlanRequestDialog(BuildContext context, AppState appState) {
     final titleCtrl = TextEditingController();
     final timeCtrl = TextEditingController(text: 'Tomorrow, 7:00 PM');
@@ -564,51 +686,33 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: AppTheme.primary),
-            tooltip: 'New Plan or Request',
-            onPressed: () => _openNewPlanRequestDialog(context, appState),
-          ),
+          if (appState.plansSubTab != PlansSubTab.suggestions)
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline,
+                  color: AppTheme.primary),
+              tooltip: appState.plansSubTab == PlansSubTab.challenges
+                  ? 'Create Challenge'
+                  : appState.plansSubTab == PlansSubTab.goals
+                      ? 'Create Life Goal'
+                      : 'New Plan or Request',
+              onPressed: () {
+                if (appState.plansSubTab == PlansSubTab.challenges) {
+                  _openChallengeDialog(context, appState);
+                } else if (appState.plansSubTab == PlansSubTab.goals) {
+                  _openCreateGoalDialog(context, appState);
+                } else {
+                  _openNewPlanRequestDialog(context, appState);
+                }
+              },
+            ),
         ],
       ),
       body: Column(
         children: [
-          // Partner Role Switcher
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Row(
-              children: [
-                const Text(
-                  'Acting as:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Arjun (Male)', style: TextStyle(fontSize: 12)),
-                  selected: appState.activeRole == PartnerRole.male,
-                  selectedColor: AppTheme.info.withOpacity(0.16),
-                  onSelected: (_) => appState.switchActiveRole(PartnerRole.male),
-                ),
-                const SizedBox(width: 6),
-                ChoiceChip(
-                  label: const Text('Priya (Female)', style: TextStyle(fontSize: 12)),
-                  selected: appState.activeRole == PartnerRole.female,
-                  selectedColor: AppTheme.primary.withOpacity(0.16),
-                  onSelected: (_) =>
-                      appState.switchActiveRole(PartnerRole.female),
-                ),
-              ],
-            ),
-          ),
           // 5 Sub-Tabs (Couple Level strictly kept on Profile only)
           Container(
             color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -654,37 +758,61 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  plan.title,
+                          InkWell(
+                            onTap: () =>
+                                _openPlanActionSheet(context, appState, plan),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        plan.title,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    StatusBadge(
+                                        status: plan.status,
+                                        label: plan.statusLabel),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  plan.time,
                                   style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primary,
                                   ),
                                 ),
-                              ),
-                              StatusBadge(
-                                  status: plan.status, label: plan.statusLabel),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            plan.time,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            plan.description,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.textSecondary,
+                                const SizedBox(height: 6),
+                                Text(
+                                  plan.description,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                                if (plan.reasonNote != null &&
+                                    plan.reasonNote!.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Note: ${plan.reasonNote}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.warning,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                           const SizedBox(height: 10),

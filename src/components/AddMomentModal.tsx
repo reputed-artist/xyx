@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   Camera,
   ImagePlus,
+  Plus,
   Sliders,
   Sun,
   Contrast,
@@ -20,20 +21,27 @@ interface AddMomentModalProps {
 type FilterOption = 'None' | 'Warm' | 'Cool' | 'Mono';
 type CropRatio = 'Original' | 'Square' | '4:5';
 
+interface MomentDraftImage {
+  id: string;
+  originalUrl: string;
+  editedUrl: string;
+  brightness: number;
+  contrast: number;
+  filter: FilterOption;
+  cropRatio: CropRatio;
+}
+
 export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
   const { addMoment, submitActivityProof, plans, challenges, lifeGoals } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const addAnotherImageInputRef = useRef<HTMLInputElement>(null);
 
   const [caption, setCaption] = useState('');
-  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
+  const [images, setImages] = useState<MomentDraftImage[]>([]);
   const [videoName, setVideoName] = useState<string | null>(null);
-  const [isEditingImage, setIsEditingImage] = useState(false);
-
-  const [brightness, setBrightness] = useState(100);
-  const [contrast, setContrast] = useState(100);
-  const [filter, setFilter] = useState<FilterOption>('None');
-  const [cropRatio, setCropRatio] = useState<CropRatio>('Original');
+  const [editingDraft, setEditingDraft] = useState<MomentDraftImage | null>(null);
+  const [editingExistingId, setEditingExistingId] = useState<string | null>(null);
 
   // Optional Activity Proof Linkage
   const [proofLink, setProofLink] = useState<string>('');
@@ -51,27 +59,11 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
       .map((g) => ({ value: `goal:${g.id}`, label: `Life Goal · ${g.title}` })),
   ];
 
-  const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.type.startsWith('video/')) {
-      setVideoName(file.name);
-      setImageDataUrl(null);
-      setIsEditingImage(false);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageDataUrl(reader.result);
-        setVideoName(null);
-        setIsEditingImage(true);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const getCssFilter = () => {
+  const getCssFilter = (
+    brightness: number,
+    contrast: number,
+    filter: FilterOption
+  ) => {
     const parts = [`brightness(${brightness}%)`, `contrast(${contrast}%)`];
     if (filter === 'Warm') parts.push('sepia(25%) saturate(130%)');
     if (filter === 'Cool') parts.push('hue-rotate(15deg) saturate(110%)');
@@ -79,8 +71,9 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
     return parts.join(' ');
   };
 
-  const renderTransformedImage = async (): Promise<string | undefined> => {
-    if (!imageDataUrl) return undefined;
+  const renderTransformedImage = async (
+    draft: MomentDraftImage
+  ): Promise<string> => {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
@@ -90,8 +83,8 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
         let sw = img.width;
         let sh = img.height;
 
-        if (cropRatio !== 'Original') {
-          const targetAspect = cropRatio === 'Square' ? 1 : 4 / 5;
+        if (draft.cropRatio !== 'Original') {
+          const targetAspect = draft.cropRatio === 'Square' ? 1 : 4 / 5;
           const currentAspect = sw / sh;
           if (currentAspect > targetAspect) {
             const newW = Math.round(sh * targetAspect);
@@ -111,22 +104,73 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(imageDataUrl);
+          resolve(draft.originalUrl);
           return;
         }
-        ctx.filter = getCssFilter();
+        ctx.filter = getCssFilter(draft.brightness, draft.contrast, draft.filter);
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL('image/jpeg', 0.88));
       };
-      img.onerror = () => resolve(imageDataUrl);
-      img.src = imageDataUrl;
+      img.onerror = () => resolve(draft.originalUrl);
+      img.src = draft.originalUrl;
     });
+  };
+
+  const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.type.startsWith('video/')) {
+      setVideoName(file.name);
+      setImages([]);
+      setEditingDraft(null);
+      setEditingExistingId(null);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const draft: MomentDraftImage = {
+          id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          originalUrl: reader.result,
+          editedUrl: reader.result,
+          brightness: 100,
+          contrast: 100,
+          filter: 'None',
+          cropRatio: 'Original',
+        };
+        setVideoName(null);
+        setEditingExistingId(null);
+        setEditingDraft(draft);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleProceedEdit = async () => {
+    if (!editingDraft) return;
+    const rendered = await renderTransformedImage(editingDraft);
+    const finalized: MomentDraftImage = {
+      ...editingDraft,
+      editedUrl: rendered,
+    };
+
+    if (editingExistingId) {
+      setImages((prev) =>
+        prev.map((img) => (img.id === editingExistingId ? finalized : img))
+      );
+    } else {
+      setImages((prev) => [...prev, finalized]);
+    }
+    setEditingDraft(null);
+    setEditingExistingId(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!caption.trim() && !imageDataUrl && !videoName) return;
-    const finalImageUrl = await renderTransformedImage();
+    if (!caption.trim() && images.length === 0 && !videoName) return;
+    const finalUrls = images.map((img) => img.editedUrl);
+    const primaryUrl = finalUrls[0];
 
     if (proofLink) {
       const [linkedType, linkedId] = proofLink.split(':') as [
@@ -137,13 +181,15 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
         linkedType,
         linkedId,
         text: caption.trim() || 'Completed activity proof!',
-        imageUrl: finalImageUrl,
+        imageUrl: primaryUrl,
+        imageUrls: finalUrls.length > 0 ? finalUrls : undefined,
         locationTag: locationTag.trim() || undefined,
       });
     } else {
       addMoment({
         text: caption.trim(),
-        imageUrl: finalImageUrl,
+        imageUrl: primaryUrl,
+        imageUrls: finalUrls.length > 0 ? finalUrls : undefined,
         videoName: videoName ?? undefined,
       });
     }
@@ -167,16 +213,23 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
         onChange={handleFilePicked}
         className="hidden"
       />
+      <input
+        ref={addAnotherImageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFilePicked}
+        className="hidden"
+      />
 
-      {isEditingImage && imageDataUrl ? (
+      {editingDraft ? (
         <div className="w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-lg bg-black text-white sm:rounded-3xl flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <h3 className="text-[17px] font-semibold">Edit photo</h3>
             <button
               type="button"
               onClick={() => {
-                setImageDataUrl(null);
-                setIsEditingImage(false);
+                setEditingDraft(null);
+                setEditingExistingId(null);
               }}
               className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center hover:bg-white/25 cursor-pointer"
             >
@@ -187,17 +240,23 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
           <div className="flex-1 flex items-center justify-center p-4 min-h-[260px] bg-black overflow-hidden">
             <div
               className={`overflow-hidden rounded-xl transition-all ${
-                cropRatio === 'Square'
+                editingDraft.cropRatio === 'Square'
                   ? 'aspect-square w-64'
-                  : cropRatio === '4:5'
+                  : editingDraft.cropRatio === '4:5'
                   ? 'aspect-[4/5] w-60'
                   : 'max-h-[320px] w-full flex justify-center'
               }`}
             >
               <img
-                src={imageDataUrl}
+                src={editingDraft.originalUrl}
                 alt="Preview"
-                style={{ filter: getCssFilter() }}
+                style={{
+                  filter: getCssFilter(
+                    editingDraft.brightness,
+                    editingDraft.contrast,
+                    editingDraft.filter
+                  ),
+                }}
                 className="w-full h-full object-cover rounded-xl"
               />
             </div>
@@ -207,27 +266,35 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
             <div className="grid grid-cols-2 gap-3 text-[12px]">
               <label className="space-y-1">
                 <span className="flex items-center gap-1.5 text-white/80">
-                  <Sun className="w-3.5 h-3.5" /> Brightness ({brightness}%)
+                  <Sun className="w-3.5 h-3.5" /> Brightness ({editingDraft.brightness}%)
                 </span>
                 <input
                   type="range"
                   min={50}
                   max={150}
-                  value={brightness}
-                  onChange={(e) => setBrightness(Number(e.target.value))}
+                  value={editingDraft.brightness}
+                  onChange={(e) =>
+                    setEditingDraft((prev) =>
+                      prev ? { ...prev, brightness: Number(e.target.value) } : null
+                    )
+                  }
                   className="w-full accent-[#E8445A]"
                 />
               </label>
               <label className="space-y-1">
                 <span className="flex items-center gap-1.5 text-white/80">
-                  <Contrast className="w-3.5 h-3.5" /> Contrast ({contrast}%)
+                  <Contrast className="w-3.5 h-3.5" /> Contrast ({editingDraft.contrast}%)
                 </span>
                 <input
                   type="range"
                   min={50}
                   max={150}
-                  value={contrast}
-                  onChange={(e) => setContrast(Number(e.target.value))}
+                  value={editingDraft.contrast}
+                  onChange={(e) =>
+                    setEditingDraft((prev) =>
+                      prev ? { ...prev, contrast: Number(e.target.value) } : null
+                    )
+                  }
                   className="w-full accent-[#E8445A]"
                 />
               </label>
@@ -240,9 +307,13 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
                   <button
                     key={ratio}
                     type="button"
-                    onClick={() => setCropRatio(ratio)}
+                    onClick={() =>
+                      setEditingDraft((prev) =>
+                        prev ? { ...prev, cropRatio: ratio } : null
+                      )
+                    }
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
-                      cropRatio === ratio
+                      editingDraft.cropRatio === ratio
                         ? 'bg-[#E8445A] text-white'
                         : 'bg-white/10 text-white/75'
                     }`}
@@ -257,9 +328,13 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
                   <button
                     key={f}
                     type="button"
-                    onClick={() => setFilter(f)}
+                    onClick={() =>
+                      setEditingDraft((prev) =>
+                        prev ? { ...prev, filter: f } : null
+                      )
+                    }
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer ${
-                      filter === f
+                      editingDraft.filter === f
                         ? 'bg-[#9B59B6] text-white'
                         : 'bg-white/10 text-white/75'
                     }`}
@@ -272,7 +347,7 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
 
             <button
               type="button"
-              onClick={() => setIsEditingImage(false)}
+              onClick={handleProceedEdit}
               className="w-full py-3 rounded-xl bg-[#E8445A] hover:bg-[#d6384d] text-white font-semibold text-[15px] cursor-pointer"
             >
               Proceed
@@ -286,7 +361,7 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
         >
           <div className="flex items-center justify-between">
             <h3 className="text-[22px] font-extrabold text-[#1A1A2E]">
-              {imageDataUrl || videoName ? 'Share your moment' : 'Add a moment'}
+              {images.length > 0 || videoName ? 'Share your moment' : 'Add a moment'}
             </h3>
             <button
               type="button"
@@ -297,29 +372,51 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
             </button>
           </div>
 
-          {imageDataUrl ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="relative w-56 h-56 rounded-2xl overflow-hidden shadow-md">
-                <img
-                  src={imageDataUrl}
-                  alt="Selected moment"
-                  style={{ filter: getCssFilter() }}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setImageDataUrl(null)}
-                  className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/80 text-white flex items-center justify-center cursor-pointer"
+          {images.length > 0 ? (
+            <div className="flex items-start gap-3 overflow-x-auto no-scrollbar pb-1">
+              {images.map((img) => (
+                <div
+                  key={img.id}
+                  className="flex flex-col items-center gap-2 shrink-0"
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+                  <div className="relative w-44 h-44 rounded-2xl overflow-hidden shadow-md">
+                    <img
+                      src={img.editedUrl}
+                      alt="Selected moment"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setImages((prev) => prev.filter((item) => item.id !== img.id))
+                      }
+                      aria-label="Remove image"
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingExistingId(img.id);
+                      setEditingDraft({ ...img });
+                    }}
+                    className="px-4 py-1 rounded-xl border border-[#E0E0E0] text-[12px] font-semibold text-[#1A1A2E] hover:bg-[#FAFAFA] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                </div>
+              ))}
+
+              {/* Same-size Black Image Tab with Centered + Icon */}
               <button
                 type="button"
-                onClick={() => setIsEditingImage(true)}
-                className="px-5 py-1.5 rounded-xl border border-[#E0E0E0] text-[13px] font-semibold text-[#1A1A2E] hover:bg-[#FAFAFA] cursor-pointer"
+                onClick={() => addAnotherImageInputRef.current?.click()}
+                aria-label="Select another image"
+                className="w-44 h-44 shrink-0 rounded-2xl bg-black text-white flex items-center justify-center shadow-md hover:bg-zinc-900 active:scale-[0.98] transition-all cursor-pointer"
               >
-                Edit
+                <Plus className="w-10 h-10 text-white" strokeWidth={2.2} />
               </button>
             </div>
           ) : videoName ? (
@@ -403,10 +500,10 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ onClose }) => {
 
           <button
             type="submit"
-            disabled={!caption.trim() && !imageDataUrl && !videoName}
+            disabled={!caption.trim() && images.length === 0 && !videoName}
             className="w-full py-3 rounded-xl bg-[#E8445A] hover:bg-[#d6384d] disabled:opacity-50 text-white font-semibold text-[15px] transition-colors cursor-pointer"
           >
-            {imageDataUrl || videoName ? 'Upload' : 'Post moment'}
+            {images.length > 0 || videoName ? 'Upload' : 'Post moment'}
           </button>
         </form>
       )}

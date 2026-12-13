@@ -74,7 +74,6 @@ export const TodaysPlansScreen: React.FC = () => {
     plansSubTab,
     setPlansSubTab,
     activeRole,
-    switchActiveRole,
     plans,
     suggestions,
     addPlan,
@@ -338,37 +337,6 @@ export const TodaysPlansScreen: React.FC = () => {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pt-3">
-        {/* Partner Perspective Switcher (for testing Male/Female requests & verification) */}
-        <div className="flex items-center justify-between bg-white rounded-xl px-3 py-2 mb-3 border border-[#F0F0F0]">
-          <span className="text-[11px] font-semibold text-[#6B7280]">
-            Acting as:
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => switchActiveRole('male')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                activeRole === 'male'
-                  ? 'bg-[#9B59B6] text-white'
-                  : 'bg-[#F5F5F5] text-[#6B7280]'
-              }`}
-            >
-              Arjun (Male)
-            </button>
-            <button
-              type="button"
-              onClick={() => switchActiveRole('female')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                activeRole === 'female'
-                  ? 'bg-[#E8445A] text-white'
-                  : 'bg-[#F5F5F5] text-[#6B7280]'
-              }`}
-            >
-              Priya (Female)
-            </button>
-          </div>
-        </div>
-
         {/* Segment Controls */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-3">
           {tabs.map((tab) => {
@@ -808,7 +776,7 @@ export const TodaysPlansScreen: React.FC = () => {
 
                     {isPending && !isReceiver && (
                       <p className="text-[11px] text-[#9E9E9E] italic">
-                        Waiting for {partnerLabel(req.requestedTo)} to respond (switch &ldquo;Acting as&rdquo; above to test receiver view).
+                        Waiting for {partnerLabel(req.requestedTo)} to respond.
                       </p>
                     )}
                   </div>
@@ -1982,7 +1950,7 @@ export const TodaysPlansScreen: React.FC = () => {
                 moment.proofStatus === 'pending_verification' &&
                 moment.proofSubmittedBy === activeRole && (
                   <p className="text-[11px] text-[#9E9E9E] text-center italic">
-                    Waiting for {partnerLabel(activeRole === 'male' ? 'female' : 'male')} to verify (switch &ldquo;Acting as&rdquo; above to verify).
+                    Waiting for {partnerLabel(activeRole === 'male' ? 'female' : 'male')} to verify.
                   </p>
                 )}
 

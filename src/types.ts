@@ -26,6 +26,18 @@ export interface UserProfile {
   bio: string;
 }
 
+export interface MomentComment {
+  id: string;
+  authorRole: PartnerRole;
+  authorName: string;
+  authorAvatarUrl: string;
+  text: string;
+  createdAt: string;
+  likeCount: number;
+  likedByRoles: PartnerRole[];
+  replies?: MomentComment[];
+}
+
 export interface Moment {
   id: string;
   userId: string;
@@ -33,10 +45,12 @@ export interface Moment {
   authorAvatarUrl: string;
   text: string;
   imageUrl?: string;
+  imageUrls?: string[];
   videoName?: string;
   heartCount: number;
   createdAt: string;
   isLiked: boolean;
+  comments?: MomentComment[];
   // Proof of activity linkage
   linkedType?: 'plan' | 'challenge' | 'goal';
   linkedId?: string;
@@ -120,11 +134,26 @@ export interface LifeGoalItem {
   color: string;
 }
 
+export type ChatMessageStatus = 'sent' | 'delivered' | 'read';
+
+export type ChatAttachmentType = 'image' | 'video' | 'music' | 'contact' | 'voice';
+
+export interface ChatAttachment {
+  type: ChatAttachmentType;
+  title: string;
+  subtitle?: string;
+  url?: string;
+  durationSec?: number;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'you' | 'partner';
   text: string;
   timestamp: string;
+  sentAt: string;
+  status?: ChatMessageStatus;
+  attachment?: ChatAttachment;
 }
 
 export interface NotificationItem {

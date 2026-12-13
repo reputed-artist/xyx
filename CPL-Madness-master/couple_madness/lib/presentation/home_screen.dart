@@ -50,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen>
         onShare: ({
           required text,
           imageBytes,
+          imageBytesList = const [],
           linkedType,
           linkedId,
           linkedTitle,
@@ -61,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen>
           appState.addMoment(
             text: text,
             imageBytes: imageBytes,
+            imageBytesList: imageBytesList,
             linkedType: linkedType,
             linkedId: linkedId,
             linkedTitle: linkedTitle,
@@ -104,6 +106,10 @@ class _HomeScreenState extends State<HomeScreen>
             c.status == ChallengeStatus.proofSubmitted ||
             c.status == ChallengeStatus.completed)
         .toList();
+    final pendingRequestCount = appState.plans
+        .where(
+            (p) => p.isRequest && p.requestStatus == PlanRequestStatus.pending)
+        .length;
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -223,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-              // Today's Plans Strip (includes Scheduled Plans & Accepted Challenges + shortcuts)
+              // Today's Plans Strip (includes Scheduled Plans & Accepted Challenges)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -241,51 +247,21 @@ class _HomeScreenState extends State<HomeScreen>
                               color: AppTheme.textPrimary,
                             ),
                           ),
-                          Row(
-                            children: [
-                              TextButton(
-                                onPressed: () => appState.navigate(
-                                  AppRoute.plans,
-                                  plansTab: PlansSubTab.challenges,
-                                ),
-                                child: const Text(
-                                  'Challenges',
-                                  style: TextStyle(
-                                    color: AppTheme.secondary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                          TextButton(
+                            onPressed: () => appState.navigate(
+                              AppRoute.plans,
+                              plansTab: pendingRequestCount > 0
+                                  ? PlansSubTab.requests
+                                  : PlansSubTab.scheduled,
+                            ),
+                            child: Text(
+                              'See all${pendingRequestCount > 0 ? ' ($pendingRequestCount)' : ''} →',
+                              style: const TextStyle(
+                                color: AppTheme.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                               ),
-                              TextButton(
-                                onPressed: () => appState.navigate(
-                                  AppRoute.plans,
-                                  plansTab: PlansSubTab.goals,
-                                ),
-                                child: const Text(
-                                  'Goals',
-                                  style: TextStyle(
-                                    color: AppTheme.success,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => appState.navigate(
-                                  AppRoute.plans,
-                                  plansTab: PlansSubTab.scheduled,
-                                ),
-                                child: const Text(
-                                  'See all →',
-                                  style: TextStyle(
-                                    color: AppTheme.primary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
@@ -354,10 +330,24 @@ class _HomeScreenState extends State<HomeScreen>
                     (context, idx) {
                       final m = appState.moments[idx];
                       return _MomentCard(
+                        key: ValueKey(m.id),
                         moment: m,
+                        activeRole: appState.activeRole,
                         timeLabel: _formatAgo(m.createdAt),
+                        formatAgo: _formatAgo,
                         onToggleLike: () => appState.toggleMomentLike(m.id),
-                        onReply: () => appState.navigate(AppRoute.chat),
+                        onAddComment: (text, {parentCommentId}) =>
+                            appState.addMomentComment(
+                          m.id,
+                          text,
+                          parentCommentId: parentCommentId,
+                        ),
+                        onToggleCommentLike: (commentId, {replyId}) =>
+                            appState.toggleMomentCommentLike(
+                          m.id,
+                          commentId,
+                          replyId: replyId,
+                        ),
                         onCheckProof: m.proofStatus != null
                             ? () {
                                 showDialog(
@@ -528,23 +518,188 @@ class _StripCard extends StatelessWidget {
   }
 }
 
-class _MomentCard extends StatelessWidget {
+class _MomentCard extends StatefulWidget {
   final MomentItem moment;
+  final PartnerRole activeRole;
   final String timeLabel;
+  final String Function(DateTime) formatAgo;
   final VoidCallback onToggleLike;
-  final VoidCallback onReply;
+  final void Function(String text, {String? parentCommentId}) onAddComment;
+  final void Function(String commentId, {String? replyId}) onToggleCommentLike;
   final VoidCallback? onCheckProof;
 
   const _MomentCard({
+    super.key,
     required this.moment,
+    required this.activeRole,
     required this.timeLabel,
+    required this.formatAgo,
     required this.onToggleLike,
-    required this.onReply,
+    required this.onAddComment,
+    required this.onToggleCommentLike,
     this.onCheckProof,
   });
 
   @override
+  State<_MomentCard> createState() => _MomentCardState();
+}
+
+class _MomentCardState extends State<_MomentCard> {
+  final _commentCtrl = TextEditingController();
+  bool _commentsOpen = false;
+  String? _replyParentId;
+  String? _replyToAuthor;
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submitComment() {
+    final text = _commentCtrl.text.trim();
+    if (text.isEmpty) return;
+    widget.onAddComment(text, parentCommentId: _replyParentId);
+    _commentCtrl.clear();
+    setState(() {
+      _replyParentId = null;
+      _replyToAuthor = null;
+    });
+  }
+
+  Widget _buildCommentTile(
+    MomentComment item, {
+    required String parentCommentId,
+    required bool isReply,
+  }) {
+    final liked = item.likedByRoles.contains(widget.activeRole);
+    return Padding(
+      padding: EdgeInsets.only(bottom: isReply ? 8 : 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: isReply ? 12 : 14,
+            backgroundImage: NetworkImage(item.authorAvatarUrl),
+            onBackgroundImageError: (_, __) {},
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isReply ? 10 : 12,
+                    vertical: isReply ? 6 : 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFEEEEEE)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.authorName,
+                        style: TextStyle(
+                          fontSize: isReply ? 11.5 : 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.text,
+                        style: TextStyle(
+                          fontSize: isReply ? 12 : 12.5,
+                          color: const Color(0xFF374151),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Row(
+                    children: [
+                      Text(
+                        widget.formatAgo(item.createdAt),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      InkWell(
+                        onTap: () => widget.onToggleCommentLike(
+                          parentCommentId,
+                          replyId: isReply ? item.id : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.thumb_up_alt_outlined,
+                              size: 12,
+                              color: liked
+                                  ? AppTheme.primary
+                                  : AppTheme.textSecondary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Like${item.likeCount > 0 ? ' (${item.likeCount})' : ''}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: liked
+                                    ? AppTheme.primary
+                                    : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      InkWell(
+                        onTap: () {
+                          setState(() {
+                            _replyParentId = parentCommentId;
+                            _replyToAuthor = item.authorName;
+                            _commentCtrl.text = '@${item.authorName} ';
+                            _commentCtrl.selection = TextSelection.fromPosition(
+                              TextPosition(offset: _commentCtrl.text.length),
+                            );
+                          });
+                        },
+                        child: const Text(
+                          'Reply',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final moment = widget.moment;
+    final totalComments = moment.comments.length +
+        moment.comments.fold<int>(0, (sum, c) => sum + c.replies.length);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
@@ -583,7 +738,7 @@ class _MomentCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      timeLabel,
+                      widget.timeLabel,
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppTheme.textSecondary,
@@ -616,7 +771,26 @@ class _MomentCard extends StatelessWidget {
               color: AppTheme.textPrimary,
             ),
           ),
-          if (moment.imageBytes != null) ...[
+          if (moment.imageBytesList.length > 1) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 200,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: moment.imageBytesList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) => ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.memory(
+                    moment.imageBytesList[idx],
+                    width: 220,
+                    height: 200,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            ),
+          ] else if (moment.imageBytes != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
@@ -642,6 +816,24 @@ class _MomentCard extends StatelessWidget {
                   alignment: Alignment.center,
                   child: const Icon(Icons.image_not_supported,
                       color: AppTheme.textMuted),
+                ),
+              ),
+            ),
+          ],
+          if (moment.videoName != null && moment.videoName!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.secondary.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '🎬 Video clip: ${moment.videoName}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.secondary,
                 ),
               ),
             ),
@@ -682,9 +874,9 @@ class _MomentCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (onCheckProof != null)
+                  if (widget.onCheckProof != null)
                     TextButton(
-                      onPressed: onCheckProof,
+                      onPressed: widget.onCheckProof,
                       child: Text(
                         moment.proofStatus == ProofStatus.pendingVerification
                             ? 'Verify Proof'
@@ -704,7 +896,7 @@ class _MomentCard extends StatelessWidget {
           Row(
             children: [
               InkWell(
-                onTap: onToggleLike,
+                onTap: widget.onToggleLike,
                 borderRadius: BorderRadius.circular(16),
                 child: Padding(
                   padding:
@@ -735,21 +927,30 @@ class _MomentCard extends StatelessWidget {
               ),
               const SizedBox(width: 14),
               InkWell(
-                onTap: onReply,
+                onTap: () => setState(() => _commentsOpen = !_commentsOpen),
                 borderRadius: BorderRadius.circular(16),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Row(
                     children: [
-                      Icon(Icons.chat_bubble_outline,
-                          color: AppTheme.textSecondary, size: 18),
-                      SizedBox(width: 5),
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        color: _commentsOpen
+                            ? AppTheme.primary
+                            : AppTheme.textSecondary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 5),
                       Text(
-                        'Reply',
+                        'Reply${totalComments > 0 ? ' ($totalComments)' : ''}',
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
+                          fontWeight:
+                              _commentsOpen ? FontWeight.w700 : FontWeight.w600,
+                          color: _commentsOpen
+                              ? AppTheme.primary
+                              : AppTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -758,6 +959,148 @@ class _MomentCard extends StatelessWidget {
               ),
             ],
           ),
+          if (_commentsOpen) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAFAFA),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFF0F0F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (moment.comments.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'No comments yet. Write the first comment below!',
+                        style: TextStyle(
+                            fontSize: 12, color: AppTheme.textSecondary),
+                      ),
+                    )
+                  else
+                    ...moment.comments.map(
+                      (c) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildCommentTile(
+                            c,
+                            parentCommentId: c.id,
+                            isReply: false,
+                          ),
+                          if (c.replies.isNotEmpty)
+                            Container(
+                              margin: const EdgeInsets.only(left: 28, bottom: 6),
+                              padding: const EdgeInsets.only(left: 10),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                      color: Color(0xFFE5E7EB), width: 2),
+                                ),
+                              ),
+                              child: Column(
+                                children: c.replies
+                                    .map(
+                                      (r) => _buildCommentTile(
+                                        r,
+                                        parentCommentId: c.id,
+                                        isReply: true,
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (_replyToAuthor != null)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppTheme.secondary.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Replying to $_replyToAuthor',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.secondary,
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => setState(() {
+                              _replyParentId = null;
+                              _replyToAuthor = null;
+                            }),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.secondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _commentCtrl,
+                          onSubmitted: (_) => _submitComment(),
+                          style: const TextStyle(fontSize: 12.5),
+                          decoration: InputDecoration(
+                            hintText: _replyToAuthor != null
+                                ? 'Reply to $_replyToAuthor...'
+                                : 'Write a comment...',
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 9),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFE5E7EB)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              borderSide:
+                                  const BorderSide(color: Color(0xFFE5E7EB)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: _submitComment,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: const BoxDecoration(
+                            color: AppTheme.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.send,
+                              color: Colors.white, size: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -182,7 +182,9 @@ class CoupleLevelScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: LinearProgressIndicator(
-                    value: (stats.levelProgressPercent / 100.0).clamp(0.0, 1.0),
+                    value: (stats.levelProgressPercent / 100.0)
+                        .clamp(0.0, 1.0)
+                        .toDouble(),
                     minHeight: 10,
                     backgroundColor: Colors.white.withOpacity(0.25),
                     color: Colors.white,
@@ -233,7 +235,8 @@ class CoupleLevelScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
                           value: (stats.compatibilityPercent / 100.0)
-                              .clamp(0.0, 1.0),
+                              .clamp(0.0, 1.0)
+                              .toDouble(),
                           minHeight: 8,
                           backgroundColor: Colors.black.withOpacity(0.15),
                           color: const Color(0xFF2ECC71),

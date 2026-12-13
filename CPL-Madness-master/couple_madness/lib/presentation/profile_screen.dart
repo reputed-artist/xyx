@@ -259,18 +259,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                          horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFEFF2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '💕 $daysTogether Days Together',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.primary,
+                        gradient: const LinearGradient(
+                          colors: [AppTheme.primary, AppTheme.secondary],
                         ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primary.withOpacity(0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.favorite,
+                              color: Colors.white, size: 14),
+                          const SizedBox(width: 6),
+                          Text(
+                            appState.isPartnerConnected
+                                ? '$daysTogether Days Together · Since ${appState.connectedSinceLabel}'
+                                : 'Not Connected Yet',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     InkWell(

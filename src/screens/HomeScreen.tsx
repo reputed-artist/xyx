@@ -12,8 +12,10 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Send,
   ShieldCheck,
   Sparkles,
+  ThumbsUp,
   Utensils,
   XCircle,
 } from 'lucide-react';
@@ -58,6 +60,8 @@ export const HomeScreen: React.FC = () => {
     activeRole,
     moments,
     toggleMomentLike,
+    addMomentComment,
+    toggleMomentCommentLike,
     verifyProofMoment,
     plans,
     challenges,
@@ -74,6 +78,11 @@ export const HomeScreen: React.FC = () => {
   const [poppedMomentId, setPoppedMomentId] = useState<string | null>(null);
   const [rejectingMomentId, setRejectingMomentId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [openCommentsByMoment, setOpenCommentsByMoment] = useState<Record<string, boolean>>({});
+  const [commentDraftByMoment, setCommentDraftByMoment] = useState<Record<string, string>>({});
+  const [replyTargetByMoment, setReplyTargetByMoment] = useState<
+    Record<string, { commentId: string; authorName: string } | null>
+  >({});
   const hideTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -149,33 +158,17 @@ export const HomeScreen: React.FC = () => {
         <section className="pt-4">
           <div className="px-4 flex items-center justify-between mb-2 gap-2">
             <h2 className="text-[15px] font-bold text-[#1A1A2E]">Today&apos;s Plans</h2>
-            <div className="flex items-center gap-3 text-[13px] font-semibold">
-              <button
-                type="button"
-                onClick={() => navigate('plans', { plansTab: 'challenges' })}
-                className="text-[#9B59B6] hover:underline cursor-pointer"
-              >
-                Challenges
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('plans', { plansTab: 'goals' })}
-                className="text-[#27AE60] hover:underline cursor-pointer"
-              >
-                Life Goals
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate('plans', {
-                    plansTab: pendingRequestCount > 0 ? 'requests' : 'scheduled',
-                  })
-                }
-                className="text-[#E8445A] hover:underline cursor-pointer"
-              >
-                See all{pendingRequestCount > 0 ? ` (${pendingRequestCount})` : ''}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() =>
+                navigate('plans', {
+                  plansTab: pendingRequestCount > 0 ? 'requests' : 'scheduled',
+                })
+              }
+              className="text-[13px] font-semibold text-[#E8445A] hover:underline cursor-pointer"
+            >
+              See all{pendingRequestCount > 0 ? ` (${pendingRequestCount})` : ''}
+            </button>
           </div>
 
           <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-4 pb-2">
@@ -299,13 +292,24 @@ export const HomeScreen: React.FC = () => {
                       </button>
                     </div>
 
-                    {moment.imageUrl && (
+                    {moment.imageUrls && moment.imageUrls.length > 1 ? (
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-3.5">
+                        {moment.imageUrls.map((url, imgIdx) => (
+                          <img
+                            key={`${moment.id}-img-${imgIdx}`}
+                            src={url}
+                            alt={`${moment.text || 'Shared moment'} ${imgIdx + 1}`}
+                            className="w-56 h-52 shrink-0 object-cover rounded-xl"
+                          />
+                        ))}
+                      </div>
+                    ) : moment.imageUrl ? (
                       <img
                         src={moment.imageUrl}
                         alt={moment.text || 'Shared moment'}
                         className="w-full h-52 object-cover"
                       />
-                    )}
+                    ) : null}
 
                     {moment.videoName && (
                       <div className="mx-3.5 my-1 p-3 rounded-xl bg-[#9B59B6]/10 text-[#9B59B6] text-[12px] font-medium">
@@ -436,15 +440,269 @@ export const HomeScreen: React.FC = () => {
                         </span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => navigate('chat')}
-                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#FAFAFA] text-[#9E9E9E] hover:text-[#6B7280] transition-colors cursor-pointer"
-                      >
-                        <MessageCircle className="w-[18px] h-[18px]" />
-                        <span className="text-[13px]">Reply</span>
-                      </button>
+                      {(() => {
+                        const comments = moment.comments ?? [];
+                        const totalComments =
+                          comments.length +
+                          comments.reduce(
+                            (sum, c) => sum + (c.replies?.length ?? 0),
+                            0
+                          );
+                        const isOpen = Boolean(openCommentsByMoment[moment.id]);
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenCommentsByMoment((prev) => ({
+                                ...prev,
+                                [moment.id]: !prev[moment.id],
+                              }))
+                            }
+                            className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-[#FAFAFA] transition-colors cursor-pointer ${
+                              isOpen ? 'text-[#E8445A] font-semibold' : 'text-[#9E9E9E] hover:text-[#6B7280]'
+                            }`}
+                          >
+                            <MessageCircle className="w-[18px] h-[18px]" />
+                            <span className="text-[13px]">
+                              Reply{totalComments > 0 ? ` (${totalComments})` : ''}
+                            </span>
+                          </button>
+                        );
+                      })()}
                     </div>
+
+                    {openCommentsByMoment[moment.id] && (
+                      <div className="px-3.5 pb-3.5 pt-2 border-t border-[#F3F4F6] bg-[#FAFAFA]/70 space-y-2.5">
+                        {(moment.comments ?? []).length === 0 ? (
+                          <p className="text-[12px] text-[#9E9E9E]">
+                            No comments yet. Start the conversation below!
+                          </p>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {(moment.comments ?? []).map((comment) => {
+                              const commentLiked =
+                                comment.likedByRoles.includes(activeRole);
+                              return (
+                                <div key={comment.id} className="space-y-1.5">
+                                  <div className="flex items-start gap-2">
+                                    <img
+                                      src={comment.authorAvatarUrl}
+                                      alt={comment.authorName}
+                                      className="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <div className="inline-block max-w-full bg-white rounded-2xl px-3 py-2 border border-[#EEEEEE]">
+                                        <p className="text-[12px] font-bold text-[#1A1A2E]">
+                                          {comment.authorName}
+                                        </p>
+                                        <p className="text-[12.5px] text-[#374151] leading-snug break-words">
+                                          {comment.text}
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-3 px-2 mt-1 text-[11px] font-semibold">
+                                        <span className="text-[#9E9E9E] font-normal">
+                                          {formatTimeAgo(comment.createdAt)}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            toggleMomentCommentLike(
+                                              moment.id,
+                                              comment.id
+                                            )
+                                          }
+                                          className={`inline-flex items-center gap-1 cursor-pointer ${
+                                            commentLiked
+                                              ? 'text-[#E8445A]'
+                                              : 'text-[#6B7280] hover:text-[#1A1A2E]'
+                                          }`}
+                                        >
+                                          <ThumbsUp className="w-3 h-3" />
+                                          <span>
+                                            Like
+                                            {comment.likeCount > 0
+                                              ? ` (${comment.likeCount})`
+                                              : ''}
+                                          </span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setReplyTargetByMoment((prev) => ({
+                                              ...prev,
+                                              [moment.id]: {
+                                                commentId: comment.id,
+                                                authorName: comment.authorName,
+                                              },
+                                            }));
+                                            setCommentDraftByMoment((prev) => ({
+                                              ...prev,
+                                              [moment.id]: `@${comment.authorName} `,
+                                            }));
+                                          }}
+                                          className="text-[#6B7280] hover:text-[#9B59B6] cursor-pointer"
+                                        >
+                                          Reply
+                                        </button>
+                                      </div>
+
+                                      {/* Nested Replies (Facebook-style) */}
+                                      {(comment.replies ?? []).length > 0 && (
+                                        <div className="mt-2 pl-3 border-l-2 border-[#E5E7EB] space-y-2">
+                                          {(comment.replies ?? []).map((reply) => {
+                                            const replyLiked =
+                                              reply.likedByRoles.includes(activeRole);
+                                            return (
+                                              <div
+                                                key={reply.id}
+                                                className="flex items-start gap-2"
+                                              >
+                                                <img
+                                                  src={reply.authorAvatarUrl}
+                                                  alt={reply.authorName}
+                                                  className="w-6 h-6 rounded-full object-cover shrink-0 mt-0.5"
+                                                />
+                                                <div className="flex-1 min-w-0">
+                                                  <div className="inline-block max-w-full bg-white rounded-2xl px-2.5 py-1.5 border border-[#EEEEEE]">
+                                                    <p className="text-[11.5px] font-bold text-[#1A1A2E]">
+                                                      {reply.authorName}
+                                                    </p>
+                                                    <p className="text-[12px] text-[#374151] leading-snug break-words">
+                                                      {reply.text}
+                                                    </p>
+                                                  </div>
+                                                  <div className="flex items-center gap-3 px-2 mt-0.5 text-[10.5px] font-semibold">
+                                                    <span className="text-[#9E9E9E] font-normal">
+                                                      {formatTimeAgo(reply.createdAt)}
+                                                    </span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        toggleMomentCommentLike(
+                                                          moment.id,
+                                                          comment.id,
+                                                          reply.id
+                                                        )
+                                                      }
+                                                      className={`inline-flex items-center gap-1 cursor-pointer ${
+                                                        replyLiked
+                                                          ? 'text-[#E8445A]'
+                                                          : 'text-[#6B7280] hover:text-[#1A1A2E]'
+                                                      }`}
+                                                    >
+                                                      <ThumbsUp className="w-2.5 h-2.5" />
+                                                      <span>
+                                                        Like
+                                                        {reply.likeCount > 0
+                                                          ? ` (${reply.likeCount})`
+                                                          : ''}
+                                                      </span>
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        setReplyTargetByMoment((prev) => ({
+                                                          ...prev,
+                                                          [moment.id]: {
+                                                            commentId: comment.id,
+                                                            authorName: reply.authorName,
+                                                          },
+                                                        }));
+                                                        setCommentDraftByMoment((prev) => ({
+                                                          ...prev,
+                                                          [moment.id]: `@${reply.authorName} `,
+                                                        }));
+                                                      }}
+                                                      className="text-[#6B7280] hover:text-[#9B59B6] cursor-pointer"
+                                                    >
+                                                      Reply
+                                                    </button>
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {replyTargetByMoment[moment.id] && (
+                          <div className="flex items-center justify-between text-[11px] px-2.5 py-1 rounded-lg bg-[#9B59B6]/10 text-[#9B59B6]">
+                            <span>
+                              Replying to{' '}
+                              <strong>
+                                {replyTargetByMoment[moment.id]?.authorName}
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReplyTargetByMoment((prev) => ({
+                                  ...prev,
+                                  [moment.id]: null,
+                                }))
+                              }
+                              className="font-semibold hover:underline cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const draft = commentDraftByMoment[moment.id] ?? '';
+                            if (!draft.trim()) return;
+                            const target = replyTargetByMoment[moment.id];
+                            addMomentComment(
+                              moment.id,
+                              draft,
+                              target?.commentId
+                            );
+                            setCommentDraftByMoment((prev) => ({
+                              ...prev,
+                              [moment.id]: '',
+                            }));
+                            setReplyTargetByMoment((prev) => ({
+                              ...prev,
+                              [moment.id]: null,
+                            }));
+                          }}
+                          className="flex items-center gap-2 pt-1"
+                        >
+                          <input
+                            type="text"
+                            value={commentDraftByMoment[moment.id] ?? ''}
+                            onChange={(e) =>
+                              setCommentDraftByMoment((prev) => ({
+                                ...prev,
+                                [moment.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={
+                              replyTargetByMoment[moment.id]
+                                ? `Reply to ${replyTargetByMoment[moment.id]?.authorName}...`
+                                : 'Write a comment...'
+                            }
+                            className="flex-1 px-3 py-2 rounded-full bg-white border border-[#E5E7EB] text-[12.5px] focus:outline-none focus:border-[#E8445A]"
+                          />
+                          <button
+                            type="submit"
+                            aria-label="Post comment"
+                            className="w-8 h-8 rounded-full bg-[#E8445A] text-white flex items-center justify-center shrink-0 hover:bg-[#d6384d] cursor-pointer"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      </div>
+                    )}
                   </article>
                 );
               })}
