@@ -870,18 +870,22 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              children: timelineWidgets,
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 92),
-            color: Colors.white,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  children: timelineWidgets,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 92),
+                color: Colors.white,
             child: _isRecordingVoice
                 ? Container(
                     padding:
@@ -986,7 +990,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
           ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

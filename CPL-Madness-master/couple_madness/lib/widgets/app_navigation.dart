@@ -19,59 +19,71 @@ class AppBottomNav extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+          constraints: const BoxConstraints(maxWidth: 460),
           child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            height: 64,
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(32),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
+                  color: Colors.black.withOpacity(0.12),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: AppTheme.primary.withOpacity(0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(32),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _NavItem(
-                      label: 'Home',
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home,
-                      isActive: currentRoute == AppRoute.home ||
-                          currentRoute == AppRoute.plans ||
-                          currentRoute == AppRoute.notifications,
-                      onTap: () => onSelect(AppRoute.home),
+                    Expanded(
+                      child: _NavItem(
+                        label: 'Home',
+                        icon: Icons.home_outlined,
+                        activeIcon: Icons.home_rounded,
+                        isActive: currentRoute == AppRoute.home ||
+                            currentRoute == AppRoute.plans ||
+                            currentRoute == AppRoute.notifications,
+                        onTap: () => onSelect(AppRoute.home),
+                      ),
                     ),
-                    _NavItem(
-                      label: 'Connect',
-                      icon: Icons.people_outline,
-                      activeIcon: Icons.people,
-                      isActive: currentRoute == AppRoute.connect,
-                      onTap: () => onSelect(AppRoute.connect),
+                    Expanded(
+                      child: _NavItem(
+                        label: 'Connect',
+                        icon: Icons.favorite_outline_rounded,
+                        activeIcon: Icons.favorite_rounded,
+                        isActive: currentRoute == AppRoute.connect,
+                        onTap: () => onSelect(AppRoute.connect),
+                      ),
                     ),
-                    _NavItem(
-                      label: 'Chat',
-                      icon: Icons.chat_bubble_outline,
-                      activeIcon: Icons.chat_bubble,
-                      isActive: currentRoute == AppRoute.chat,
-                      onTap: () => onSelect(AppRoute.chat),
+                    Expanded(
+                      child: _NavItem(
+                        label: 'Chat',
+                        icon: Icons.chat_bubble_outline_rounded,
+                        activeIcon: Icons.chat_bubble_rounded,
+                        isActive: currentRoute == AppRoute.chat,
+                        onTap: () => onSelect(AppRoute.chat),
+                      ),
                     ),
-                    _NavItem(
-                      label: 'Profile',
-                      icon: Icons.person_outline,
-                      activeIcon: Icons.person,
-                      isActive: currentRoute == AppRoute.profile,
-                      onTap: () => onSelect(AppRoute.profile),
+                    Expanded(
+                      child: _NavItem(
+                        label: 'Profile',
+                        icon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
+                        isActive: currentRoute == AppRoute.profile,
+                        onTap: () => onSelect(AppRoute.profile),
+                      ),
                     ),
                   ],
                 ),
@@ -101,23 +113,38 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive ? AppTheme.primary : AppTheme.textMuted;
+    final color = isActive ? AppTheme.primary : const Color(0xFFBDBDBD);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      borderRadius: BorderRadius.circular(28),
+      splashColor: AppTheme.primary.withOpacity(0.08),
+      highlightColor: Colors.transparent,
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(isActive ? activeIcon : icon, color: color, size: 22),
+            AnimatedScale(
+              scale: isActive ? 1.06 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              child: Icon(isActive ? activeIcon : icon, color: color, size: 22),
+            ),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
                 color: color,
                 fontSize: 11,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 3,
+              width: isActive ? 20 : 0,
+              decoration: BoxDecoration(
+                color: AppTheme.primary,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
           ],

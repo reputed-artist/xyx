@@ -213,9 +213,13 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
             ),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 112),
-              children: [
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 112),
+                  children: [
                 // Your Connection Section Header
                 Row(
                   children: [
@@ -501,54 +505,70 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                         Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () =>
-                                    appState.navigate(AppRoute.chat),
-                                icon: const Icon(Icons.chat_bubble_outline,
-                                    size: 16),
-                                label: const Text('Message'),
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor:
-                                      AppTheme.primary.withOpacity(0.25),
-                                  foregroundColor: AppTheme.primary,
-                                  side: BorderSide(
-                                    color: AppTheme.primary.withOpacity(0.50),
-                                  ),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 11),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                              child: Material(
+                                color: Colors.white.withOpacity(0.85),
+                                borderRadius: BorderRadius.circular(30),
+                                child: InkWell(
+                                  onTap: () =>
+                                      appState.navigate(AppRoute.chat),
+                                  borderRadius: BorderRadius.circular(30),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 11),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.chat_bubble_outline_rounded,
+                                          size: 16,
+                                          color: AppTheme.primary,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Message',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () =>
-                                    _showDisconnectDialog(context, appState),
-                                icon: const Icon(Icons.heart_broken_outlined,
-                                    size: 16),
-                                label: const Text('Disconnect'),
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor:
-                                      AppTheme.danger.withOpacity(0.08),
-                                  foregroundColor: AppTheme.danger,
-                                  side: BorderSide(
-                                    color: AppTheme.danger.withOpacity(0.25),
-                                  ),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 11),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                              child: Material(
+                                color: AppTheme.danger.withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(30),
+                                child: InkWell(
+                                  onTap: () =>
+                                      _showDisconnectDialog(context, appState),
+                                  borderRadius: BorderRadius.circular(30),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 11),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.heart_broken_outlined,
+                                          size: 16,
+                                          color: AppTheme.danger,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Disconnect',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.danger,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -560,13 +580,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: const Border(
-                        left: BorderSide(color: AppTheme.primary, width: 3),
-                      ),
                       boxShadow: [
                         BoxShadow(
                           color: AppTheme.primary.withOpacity(0.10),
@@ -575,9 +591,18 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: AppTheme.primary, width: 3),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                         Row(
                           children: [
                             Container(
@@ -770,6 +795,8 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                         ],
                       ],
                     ),
+                      ),
+                    ),
                   ),
 
                 // Pending Requests Section
@@ -805,13 +832,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                   ...appState.pendingRequests.map(
                     (req) => Container(
                       margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: const Border(
-                          left: BorderSide(color: AppTheme.warning, width: 3),
-                        ),
                         boxShadow: [
                           BoxShadow(
                             color: AppTheme.warning.withOpacity(0.10),
@@ -820,9 +843,19 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                           ),
                         ],
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              left:
+                                  BorderSide(color: AppTheme.warning, width: 3),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                           Row(
                             children: [
                               Container(
@@ -918,57 +951,66 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
-                              OutlinedButton(
-                                onPressed: () =>
-                                    appState.declinePendingRequest(req.id),
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor:
-                                      AppTheme.danger.withOpacity(0.08),
-                                  foregroundColor: AppTheme.danger,
-                                  side: BorderSide(
-                                    color: AppTheme.danger.withOpacity(0.25),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Decline',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                              Material(
+                                color: AppTheme.danger.withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  onTap: () =>
+                                      appState.declinePendingRequest(req.id),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    child: Text(
+                                      'Decline',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.danger,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              ElevatedButton.icon(
-                                onPressed: () =>
-                                    appState.acceptPendingRequest(req.id),
-                                icon: const Icon(Icons.favorite, size: 14),
-                                label: const Text('Accept'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.success,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(24),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                              Material(
+                                color: AppTheme.success,
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  onTap: () =>
+                                      appState.acceptPendingRequest(req.id),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.favorite,
+                                            size: 14, color: Colors.white),
+                                        SizedBox(width: 5),
+                                        Text(
+                                          'Accept',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ],
                           ),
                         ],
+                      ),
+                        ),
                       ),
                     ),
                   ),
@@ -1054,6 +1096,8 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                   ),
                 ),
               ],
+            ),
+              ),
             ),
           ),
         ],
