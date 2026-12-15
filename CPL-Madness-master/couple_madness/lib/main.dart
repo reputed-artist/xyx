@@ -95,7 +95,8 @@ class _AppShellState extends State<AppShell> {
     return Stack(
       children: [
         _buildActiveScreen(appState.route),
-        if (appState.route != AppRoute.coupleLevel)
+        if (appState.route != AppRoute.coupleLevel &&
+            appState.route != AppRoute.chat)
           Positioned(
             left: 0,
             right: 0,
