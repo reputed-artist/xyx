@@ -46,6 +46,7 @@ export interface Moment {
   text: string;
   imageUrl?: string;
   imageUrls?: string[];
+  videoUrl?: string;
   videoName?: string;
   heartCount: number;
   createdAt: string;

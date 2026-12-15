@@ -126,8 +126,10 @@ class MomentItem {
   final String authorAvatarUrl;
   final String text;
   final String? imageUrl;
+  final List<String> imageUrls;
   final Uint8List? imageBytes;
   final List<Uint8List> imageBytesList;
+  final String? videoPath;
   final String? videoName;
   final int heartCount;
   final DateTime createdAt;
@@ -149,8 +151,10 @@ class MomentItem {
     required this.authorAvatarUrl,
     required this.text,
     this.imageUrl,
+    this.imageUrls = const [],
     this.imageBytes,
     this.imageBytesList = const [],
+    this.videoPath,
     this.videoName,
     required this.heartCount,
     required this.createdAt,
@@ -167,10 +171,28 @@ class MomentItem {
   });
 
   MomentItem copyWith({
+    String? text,
+    String? imageUrl,
+    bool clearImageUrl = false,
+    List<String>? imageUrls,
+    Uint8List? imageBytes,
+    bool clearImageBytes = false,
+    List<Uint8List>? imageBytesList,
+    String? videoPath,
+    bool clearVideoPath = false,
+    String? videoName,
+    bool clearVideoName = false,
     int? heartCount,
     bool? isLiked,
     List<MomentComment>? comments,
+    LinkedActivityType? linkedType,
+    String? linkedId,
+    String? linkedTitle,
+    bool clearLinkedActivity = false,
     ProofStatus? proofStatus,
+    PartnerRole? proofSubmittedBy,
+    String? proofTimestamp,
+    String? proofLocation,
     String? proofRejectionReason,
     bool clearRejectionReason = false,
   }) {
@@ -179,22 +201,30 @@ class MomentItem {
       userId: userId,
       authorName: authorName,
       authorAvatarUrl: authorAvatarUrl,
-      text: text,
-      imageUrl: imageUrl,
-      imageBytes: imageBytes,
-      imageBytesList: imageBytesList,
-      videoName: videoName,
+      text: text ?? this.text,
+      imageUrl: clearImageUrl ? null : (imageUrl ?? this.imageUrl),
+      imageUrls: imageUrls ?? this.imageUrls,
+      imageBytes: clearImageBytes ? null : (imageBytes ?? this.imageBytes),
+      imageBytesList: imageBytesList ?? this.imageBytesList,
+      videoPath: clearVideoPath ? null : (videoPath ?? this.videoPath),
+      videoName: clearVideoName ? null : (videoName ?? this.videoName),
       heartCount: heartCount ?? this.heartCount,
       createdAt: createdAt,
       isLiked: isLiked ?? this.isLiked,
       comments: comments ?? this.comments,
-      linkedType: linkedType,
-      linkedId: linkedId,
-      linkedTitle: linkedTitle,
-      proofStatus: proofStatus ?? this.proofStatus,
-      proofSubmittedBy: proofSubmittedBy,
-      proofTimestamp: proofTimestamp,
-      proofLocation: proofLocation,
+      linkedType: clearLinkedActivity ? null : (linkedType ?? this.linkedType),
+      linkedId: clearLinkedActivity ? null : (linkedId ?? this.linkedId),
+      linkedTitle:
+          clearLinkedActivity ? null : (linkedTitle ?? this.linkedTitle),
+      proofStatus:
+          clearLinkedActivity ? null : (proofStatus ?? this.proofStatus),
+      proofSubmittedBy: clearLinkedActivity
+          ? null
+          : (proofSubmittedBy ?? this.proofSubmittedBy),
+      proofTimestamp:
+          clearLinkedActivity ? null : (proofTimestamp ?? this.proofTimestamp),
+      proofLocation:
+          clearLinkedActivity ? null : (proofLocation ?? this.proofLocation),
       proofRejectionReason: clearRejectionReason
           ? null
           : (proofRejectionReason ?? this.proofRejectionReason),

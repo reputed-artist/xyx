@@ -285,8 +285,10 @@ class AppState extends ChangeNotifier {
   String addMoment({
     required String text,
     String? imageUrl,
+    List<String> imageUrls = const [],
     Uint8List? imageBytes,
     List<Uint8List> imageBytesList = const [],
+    String? videoPath,
     String? videoName,
     LinkedActivityType? linkedType,
     String? linkedId,
@@ -300,15 +302,19 @@ class AppState extends ChangeNotifier {
     final isFemale = activeRole == PartnerRole.female;
     final resolvedPrimaryBytes =
         imageBytes ?? (imageBytesList.isNotEmpty ? imageBytesList.first : null);
+    final resolvedPrimaryUrl =
+        imageUrl ?? (imageUrls.isNotEmpty ? imageUrls.first : null);
     final item = MomentItem(
       id: id,
       userId: isFemale ? SeedData.partnerId : _user.id,
       authorName: isFemale ? SeedData.partnerName : 'You',
       authorAvatarUrl: isFemale ? SeedData.partnerAvatarUrl : _user.avatarUrl,
       text: text,
-      imageUrl: imageUrl,
+      imageUrl: resolvedPrimaryUrl,
+      imageUrls: imageUrls,
       imageBytes: resolvedPrimaryBytes,
       imageBytesList: imageBytesList,
+      videoPath: videoPath,
       videoName: videoName,
       heartCount: 0,
       createdAt: DateTime.now(),
@@ -369,6 +375,147 @@ class AppState extends ChangeNotifier {
       showToast('Moment shared with your partner! 💕', const Color(0xFF27AE60));
     }
     return id;
+  }
+
+  void updateMoment({
+    required String momentId,
+    required String text,
+    String? imageUrl,
+    List<String> imageUrls = const [],
+    Uint8List? imageBytes,
+    List<Uint8List> imageBytesList = const [],
+    String? videoPath,
+    String? videoName,
+    LinkedActivityType? linkedType,
+    String? linkedId,
+    String? linkedTitle,
+    ProofStatus? proofStatus,
+    PartnerRole? proofSubmittedBy,
+    String? proofTimestamp,
+    String? proofLocation,
+  }) {
+    final idx = _moments.indexWhere((m) => m.id == momentId);
+    if (idx == -1) return;
+
+    final resolvedPrimaryBytes =
+        imageBytes ?? (imageBytesList.isNotEmpty ? imageBytesList.first : null);
+    final resolvedPrimaryUrl =
+        imageUrl ?? (imageUrls.isNotEmpty ? imageUrls.first : null);
+
+    _moments = _moments.map((m) {
+      if (m.id != momentId) return m;
+      return m.copyWith(
+        text: text,
+        imageUrl: resolvedPrimaryUrl,
+        clearImageUrl: resolvedPrimaryUrl == null,
+        imageUrls: imageUrls,
+        imageBytes: resolvedPrimaryBytes,
+        clearImageBytes: resolvedPrimaryBytes == null,
+        imageBytesList: imageBytesList,
+        videoPath: videoPath,
+        clearVideoPath: videoPath == null,
+        videoName: videoName,
+        clearVideoName: videoName == null,
+        linkedType: linkedType,
+        linkedId: linkedId,
+        linkedTitle: linkedTitle,
+        clearLinkedActivity: linkedType == null || linkedId == null,
+        proofStatus: proofStatus,
+        proofSubmittedBy: proofSubmittedBy,
+        proofTimestamp: proofTimestamp,
+        proofLocation: proofLocation,
+      );
+    }).toList();
+
+    if (linkedType != null &&
+        linkedId != null &&
+        proofStatus == ProofStatus.pendingVerification) {
+      if (linkedType == LinkedActivityType.plan) {
+        _plans = _plans
+            .map((p) => p.id == linkedId
+                ? p.copyWith(
+                    status: BadgeStatus.pending,
+                    statusLabel: 'Proof Sent',
+                    proofStatus: ProofStatus.pendingVerification,
+                    proofMomentId: momentId,
+                  )
+                : p)
+            .toList();
+      } else if (linkedType == LinkedActivityType.challenge) {
+        _challenges = _challenges
+            .map((c) => c.id == linkedId
+                ? c.copyWith(
+                    status: ChallengeStatus.proofSubmitted,
+                    proofStatus: ProofStatus.pendingVerification,
+                    proofMomentId: momentId,
+                  )
+                : c)
+            .toList();
+      } else if (linkedType == LinkedActivityType.goal) {
+        _lifeGoals = _lifeGoals
+            .map((g) => g.id == linkedId
+                ? g.copyWith(
+                    status: LifeGoalStatus.proofSubmitted,
+                    proofStatus: ProofStatus.pendingVerification,
+                    proofMomentId: momentId,
+                  )
+                : g)
+            .toList();
+      }
+    }
+
+    showToast('Moment updated! ✨', const Color(0xFF27AE60));
+  }
+
+  void deleteMoment(String momentId) {
+    final idx = _moments.indexWhere((m) => m.id == momentId);
+    if (idx == -1) return;
+    final target = _moments[idx];
+
+    _moments = _moments.where((m) => m.id != momentId).toList();
+
+    if (target.linkedType == LinkedActivityType.plan && target.linkedId != null) {
+      _plans = _plans
+          .map((p) => (p.id == target.linkedId &&
+                  p.proofMomentId == momentId &&
+                  p.proofStatus != ProofStatus.verified)
+              ? p.copyWith(
+                  status: BadgeStatus.active,
+                  statusLabel: 'Scheduled',
+                  proofStatus: ProofStatus.none,
+                  proofMomentId: null,
+                )
+              : p)
+          .toList();
+    } else if (target.linkedType == LinkedActivityType.challenge &&
+        target.linkedId != null) {
+      _challenges = _challenges
+          .map((c) => (c.id == target.linkedId &&
+                  c.proofMomentId == momentId &&
+                  c.proofStatus != ProofStatus.verified)
+              ? c.copyWith(
+                  status: ChallengeStatus.accepted,
+                  proofStatus: ProofStatus.none,
+                  proofMomentId: null,
+                )
+              : c)
+          .toList();
+    } else if (target.linkedType == LinkedActivityType.goal &&
+        target.linkedId != null) {
+      _lifeGoals = _lifeGoals
+          .map((g) => (g.id == target.linkedId &&
+                  g.proofMomentId == momentId &&
+                  g.proofStatus != ProofStatus.verified)
+              ? g.copyWith(
+                  status: LifeGoalStatus.active,
+                  proofStatus: ProofStatus.none,
+                  proofMomentId: null,
+                )
+              : g)
+          .toList();
+    }
+
+    showToast('Moment deleted from timeline.', AppTheme.textSecondary);
   }
 
   void submitActivityProof({

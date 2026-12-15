@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_moment_sheet.dart';
+import '../widgets/moment_video_player.dart';
 import '../widgets/proof_check_dialog.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/submit_proof_sheet.dart';
@@ -43,7 +46,11 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  void _openAddMoment(BuildContext context, AppState appState) {
+  void _openAddMoment(
+    BuildContext context,
+    AppState appState, {
+    MomentItem? initialMoment,
+  }) {
     showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
@@ -58,10 +65,15 @@ class _HomeScreenState extends State<HomeScreen>
             challenges: appState.challenges,
             goals: appState.lifeGoals,
             activeRole: appState.activeRole,
+            initialMoment: initialMoment,
             onShare: ({
               required text,
               imageBytes,
               imageBytesList = const [],
+              imageUrl,
+              imageUrls = const [],
+              videoPath,
+              videoName,
               linkedType,
               linkedId,
               linkedTitle,
@@ -70,19 +82,177 @@ class _HomeScreenState extends State<HomeScreen>
               proofTimestamp,
               proofLocation,
             }) {
-              appState.addMoment(
-                text: text,
-                imageBytes: imageBytes,
-                imageBytesList: imageBytesList,
-                linkedType: linkedType,
-                linkedId: linkedId,
-                linkedTitle: linkedTitle,
-                proofStatus: proofStatus,
-                proofSubmittedBy: proofSubmittedBy,
-                proofTimestamp: proofTimestamp,
-                proofLocation: proofLocation,
-              );
+              if (initialMoment != null) {
+                appState.updateMoment(
+                  momentId: initialMoment.id,
+                  text: text,
+                  imageBytes: imageBytes,
+                  imageBytesList: imageBytesList,
+                  imageUrl: imageUrl,
+                  imageUrls: imageUrls,
+                  videoPath: videoPath,
+                  videoName: videoName,
+                  linkedType: linkedType,
+                  linkedId: linkedId,
+                  linkedTitle: linkedTitle,
+                  proofStatus: proofStatus,
+                  proofSubmittedBy: proofSubmittedBy,
+                  proofTimestamp: proofTimestamp,
+                  proofLocation: proofLocation,
+                );
+              } else {
+                appState.addMoment(
+                  text: text,
+                  imageBytes: imageBytes,
+                  imageBytesList: imageBytesList,
+                  imageUrl: imageUrl,
+                  imageUrls: imageUrls,
+                  videoPath: videoPath,
+                  videoName: videoName,
+                  linkedType: linkedType,
+                  linkedId: linkedId,
+                  linkedTitle: linkedTitle,
+                  proofStatus: proofStatus,
+                  proofSubmittedBy: proofSubmittedBy,
+                  proofTimestamp: proofTimestamp,
+                  proofLocation: proofLocation,
+                );
+              }
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmDeleteMoment(
+    BuildContext context,
+    AppState appState,
+    MomentItem moment,
+  ) {
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.16),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Delete moment?',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    Material(
+                      color: const Color(0xFFF5F5F5),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: () => Navigator.of(ctx).pop(),
+                        customBorder: const CircleBorder(),
+                        child: const SizedBox(
+                          width: 30,
+                          height: 30,
+                          child: Icon(Icons.close,
+                              color: AppTheme.textSecondary, size: 16),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'This moment will be permanently removed from your timeline.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () => Navigator.of(ctx).pop(),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border:
+                                  Border.all(color: const Color(0xFFE5E7EB)),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Material(
+                        color: AppTheme.danger,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(ctx).pop();
+                            appState.deleteMoment(moment.id);
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 11),
+                            child: Center(
+                              child: Text(
+                                'Delete',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -466,6 +636,16 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                   onVerifyInline: (approved) => appState
                                       .verifyProofMoment(m.id, approved),
+                                  onEdit: () => _openAddMoment(
+                                    context,
+                                    appState,
+                                    initialMoment: m,
+                                  ),
+                                  onDelete: () => _confirmDeleteMoment(
+                                    context,
+                                    appState,
+                                    m,
+                                  ),
                                   onCheckProof: m.proofStatus != null
                                       ? () {
                                           showDialog(
@@ -809,6 +989,122 @@ class _StripCard extends StatelessWidget {
   }
 }
 
+class _MomentPhoto {
+  final Uint8List? bytes;
+  final String? url;
+
+  const _MomentPhoto({this.bytes, this.url});
+}
+
+class _FacebookMomentPhoto extends StatefulWidget {
+  final _MomentPhoto photo;
+  final VoidCallback onTap;
+
+  const _FacebookMomentPhoto({
+    required this.photo,
+    required this.onTap,
+  });
+
+  @override
+  State<_FacebookMomentPhoto> createState() => _FacebookMomentPhotoState();
+}
+
+class _FacebookMomentPhotoState extends State<_FacebookMomentPhoto> {
+  double _aspectRatio = 4 / 3;
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveDimensions();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FacebookMomentPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photo.url != widget.photo.url ||
+        oldWidget.photo.bytes != widget.photo.bytes) {
+      _detachListener();
+      _aspectRatio = 4 / 3;
+      _resolveDimensions();
+    }
+  }
+
+  void _detachListener() {
+    if (_stream != null && _listener != null) {
+      _stream!.removeListener(_listener!);
+    }
+    _stream = null;
+    _listener = null;
+  }
+
+  void _resolveDimensions() {
+    final ImageProvider? provider = widget.photo.bytes != null
+        ? MemoryImage(widget.photo.bytes!)
+        : (widget.photo.url != null && widget.photo.url!.isNotEmpty
+            ? NetworkImage(widget.photo.url!)
+            : null);
+    if (provider == null) return;
+
+    final stream = provider.resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final w = info.image.width.toDouble();
+        final h = info.image.height.toDouble();
+        if (w > 0 && h > 0 && mounted) {
+          final clamped = (w / h).clamp(0.8, 1.91).toDouble();
+          if ((clamped - _aspectRatio).abs() > 0.01) {
+            setState(() => _aspectRatio = clamped);
+          }
+        }
+      },
+      onError: (_, __) {},
+    );
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  @override
+  void dispose() {
+    _detachListener();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: AspectRatio(
+          aspectRatio: _aspectRatio,
+          child: widget.photo.bytes != null
+              ? Image.memory(
+                  widget.photo.bytes!,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                )
+              : Image.network(
+                  widget.photo.url ?? '',
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppTheme.background,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.image_not_supported_outlined,
+                        color: AppTheme.textMuted),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MomentCard extends StatefulWidget {
   final MomentItem moment;
   final bool isYou;
@@ -819,6 +1115,8 @@ class _MomentCard extends StatefulWidget {
   final void Function(String text, {String? parentCommentId}) onAddComment;
   final void Function(String commentId, {String? replyId}) onToggleCommentLike;
   final void Function(bool approved) onVerifyInline;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
   final VoidCallback? onCheckProof;
 
   const _MomentCard({
@@ -832,6 +1130,8 @@ class _MomentCard extends StatefulWidget {
     required this.onAddComment,
     required this.onToggleCommentLike,
     required this.onVerifyInline,
+    required this.onEdit,
+    required this.onDelete,
     this.onCheckProof,
   });
 
@@ -841,13 +1141,76 @@ class _MomentCard extends StatefulWidget {
 
 class _MomentCardState extends State<_MomentCard> {
   final _commentCtrl = TextEditingController();
+  final _photoPageCtrl = PageController();
+  int _currentPhotoIndex = 0;
   bool _commentsOpen = false;
   String? _replyParentId;
   String? _replyToAuthor;
 
+  List<_MomentPhoto> _collectPhotos(MomentItem m) {
+    final list = <_MomentPhoto>[];
+    if (m.imageUrls.isNotEmpty) {
+      for (final u in m.imageUrls) {
+        if (u.isNotEmpty) list.add(_MomentPhoto(url: u));
+      }
+    } else if (m.imageUrl != null && m.imageUrl!.isNotEmpty) {
+      list.add(_MomentPhoto(url: m.imageUrl));
+    }
+
+    if (m.imageBytesList.isNotEmpty) {
+      for (final b in m.imageBytesList) {
+        list.add(_MomentPhoto(bytes: b));
+      }
+    } else if (m.imageBytes != null) {
+      list.add(_MomentPhoto(bytes: m.imageBytes));
+    }
+    return list;
+  }
+
+  void _openLightbox(
+    BuildContext context,
+    List<_MomentPhoto> photos,
+    int initialIndex,
+    String caption,
+  ) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close photo viewer',
+      barrierColor: Colors.black.withOpacity(0.95),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (_, __, ___) => _MomentLightboxDialog(
+        photos: photos,
+        initialIndex: initialIndex,
+        caption: caption,
+      ),
+    );
+  }
+
+  void _openVideoLightbox(
+    BuildContext context,
+    String videoPath,
+    String caption,
+  ) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close video viewer',
+      barrierColor: Colors.black.withOpacity(0.95),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (_, __, ___) => _MomentLightboxDialog(
+        photos: const [],
+        initialIndex: 0,
+        videoPath: videoPath,
+        caption: caption,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _commentCtrl.dispose();
+    _photoPageCtrl.dispose();
     super.dispose();
   }
 
@@ -1083,58 +1446,254 @@ class _MomentCardState extends State<_MomentCard> {
                               : 'Awaiting Check',
                     ),
                   ),
-                IconButton(
-                  onPressed: widget.onCheckProof,
+                PopupMenuButton<String>(
+                  tooltip: 'More options',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 132),
+                  color: Colors.white,
+                  elevation: 6,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  offset: const Offset(0, 36),
                   icon: const Icon(Icons.more_horiz_rounded,
                       color: AppTheme.textMuted, size: 19),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      widget.onEdit();
+                    } else if (value == 'delete') {
+                      widget.onDelete();
+                    }
+                  },
+                  itemBuilder: (ctx) => const [
+                    PopupMenuItem<String>(
+                      value: 'edit',
+                      height: 40,
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined,
+                              size: 16, color: AppTheme.textSecondary),
+                          SizedBox(width: 10),
+                          Text(
+                            'Edit',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      height: 40,
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline_rounded,
+                              size: 16, color: AppTheme.danger),
+                          SizedBox(width: 10),
+                          Text(
+                            'Delete',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
 
-          // Media
-          if (moment.imageBytesList.length > 1)
-            SizedBox(
-              height: 204,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: moment.imageBytesList.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, idx) => ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.memory(
-                    moment.imageBytesList[idx],
-                    width: 224,
-                    height: 204,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            )
-          else if (moment.imageBytes != null)
-            Image.memory(
-              moment.imageBytes!,
-              height: 208,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            )
-          else if (moment.imageUrl != null && moment.imageUrl!.isNotEmpty)
-            Image.network(
-              moment.imageUrl!,
-              height: 208,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 120,
-                color: AppTheme.background,
-                alignment: Alignment.center,
-                child: const Icon(Icons.image_not_supported_outlined,
-                    color: AppTheme.textMuted),
-              ),
-            ),
+          // Media (Facebook-style aspect ratios: 4:5–1.91:1 single, 1:1 carousel + tap to maximize)
+          Builder(
+            builder: (context) {
+              final photos = _collectPhotos(moment);
+              if (photos.isEmpty) return const SizedBox.shrink();
 
-          if (moment.videoName != null && moment.videoName!.isNotEmpty)
+              Widget buildCarouselPhoto(_MomentPhoto photo) {
+                if (photo.bytes != null) {
+                  return Image.memory(
+                    photo.bytes!,
+                    width: double.infinity,
+                    height: double.infinity,
+                    fit: BoxFit.cover,
+                  );
+                }
+                return Image.network(
+                  photo.url!,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppTheme.background,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.image_not_supported_outlined,
+                        color: AppTheme.textMuted),
+                  ),
+                );
+              }
+
+              if (photos.length == 1) {
+                return _FacebookMomentPhoto(
+                  photo: photos.first,
+                  onTap: () => _openLightbox(context, photos, 0, moment.text),
+                );
+              }
+
+              final safeIdx =
+                  _currentPhotoIndex.clamp(0, photos.length - 1).toInt();
+
+              return AspectRatio(
+                aspectRatio: 1.0,
+                child: Stack(
+                  children: [
+                    ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(
+                        dragDevices: {
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.mouse,
+                          PointerDeviceKind.trackpad,
+                        },
+                      ),
+                      child: PageView.builder(
+                        controller: _photoPageCtrl,
+                        itemCount: photos.length,
+                        onPageChanged: (idx) =>
+                            setState(() => _currentPhotoIndex = idx),
+                        itemBuilder: (_, idx) => GestureDetector(
+                          onTap: () => _openLightbox(
+                              context, photos, idx, moment.text),
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: buildCarouselPhoto(photos[idx]),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 10,
+                      right: 12,
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.58),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${safeIdx + 1} / ${photos.length}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (safeIdx > 0)
+                      Positioned(
+                        left: 8,
+                        top: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: Material(
+                            color: Colors.black.withOpacity(0.42),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _photoPageCtrl.previousPage(
+                                duration: const Duration(milliseconds: 260),
+                                curve: Curves.easeOutCubic,
+                              ),
+                              child: const SizedBox(
+                                width: 30,
+                                height: 30,
+                                child: Icon(Icons.chevron_left_rounded,
+                                    color: Colors.white, size: 20),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (safeIdx < photos.length - 1)
+                      Positioned(
+                        right: 8,
+                        top: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: Material(
+                            color: Colors.black.withOpacity(0.42),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _photoPageCtrl.nextPage(
+                                duration: const Duration(milliseconds: 260),
+                                curve: Curves.easeOutCubic,
+                              ),
+                              child: const SizedBox(
+                                width: 30,
+                                height: 30,
+                                child: Icon(Icons.chevron_right_rounded,
+                                    color: Colors.white, size: 20),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 10,
+                      child: IgnorePointer(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            photos.length,
+                            (idx) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin:
+                                  const EdgeInsets.symmetric(horizontal: 3),
+                              width: safeIdx == idx ? 7 : 5.5,
+                              height: safeIdx == idx ? 7 : 5.5,
+                              decoration: BoxDecoration(
+                                color: safeIdx == idx
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.50),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+
+          if (moment.videoPath != null && moment.videoPath!.isNotEmpty)
+            MomentVideoPlayer(
+              source: moment.videoPath!,
+              height: null,
+              useFacebookAspectRatio: true,
+              autoPlayOnVisible: true,
+              initialMuted: true,
+              onTap: () => _openVideoLightbox(
+                context,
+                moment.videoPath!,
+                moment.text,
+              ),
+            )
+          else if (moment.videoName != null && moment.videoName!.isNotEmpty)
             Container(
               margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1297,7 +1856,7 @@ class _MomentCardState extends State<_MomentCard> {
               ),
             ),
 
-          if (moment.text.isNotEmpty)
+          if (moment.text.trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
               child: Text(
@@ -1528,6 +2087,263 @@ class _MomentCardState extends State<_MomentCard> {
             ),
         ],
       ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MomentLightboxDialog extends StatefulWidget {
+  final List<_MomentPhoto> photos;
+  final int initialIndex;
+  final String? videoPath;
+  final String caption;
+
+  const _MomentLightboxDialog({
+    required this.photos,
+    required this.initialIndex,
+    this.videoPath,
+    required this.caption,
+  });
+
+  @override
+  State<_MomentLightboxDialog> createState() => _MomentLightboxDialogState();
+}
+
+class _MomentLightboxDialogState extends State<_MomentLightboxDialog> {
+  late final PageController _pageCtrl;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.photos.isEmpty
+        ? 0
+        : widget.initialIndex.clamp(0, widget.photos.length - 1).toInt();
+    _pageCtrl = PageController(initialPage: _index);
+  }
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isVideo = widget.videoPath != null && widget.videoPath!.isNotEmpty;
+    final total = widget.photos.length;
+    return Material(
+      color: Colors.transparent,
+      child: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: const ColoredBox(color: Colors.transparent),
+              ),
+            ),
+            Column(
+              children: [
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text(
+                          isVideo
+                              ? 'Video'
+                              : total > 1
+                                  ? '${_index + 1} / $total'
+                                  : 'Photo',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Material(
+                        color: Colors.white.withOpacity(0.16),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Icon(Icons.close,
+                                color: Colors.white, size: 22),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      if (isVideo)
+                        Center(
+                          child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: MomentVideoPlayer(
+                                source: widget.videoPath!,
+                                height: null,
+                                initialMuted: false,
+                                showFullControls: true,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        ScrollConfiguration(
+                          behavior: ScrollConfiguration.of(context).copyWith(
+                            dragDevices: {
+                              PointerDeviceKind.touch,
+                              PointerDeviceKind.mouse,
+                              PointerDeviceKind.trackpad,
+                            },
+                          ),
+                          child: PageView.builder(
+                            controller: _pageCtrl,
+                            itemCount: total,
+                            onPageChanged: (i) => setState(() => _index = i),
+                            itemBuilder: (_, idx) {
+                              final photo = widget.photos[idx];
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: photo.bytes != null
+                                        ? Image.memory(
+                                            photo.bytes!,
+                                            fit: BoxFit.contain,
+                                          )
+                                        : Image.network(
+                                            photo.url!,
+                                            fit: BoxFit.contain,
+                                          ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      if (total > 1 && _index > 0)
+                        Positioned(
+                          left: 12,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: Material(
+                              color: Colors.white.withOpacity(0.18),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _pageCtrl.previousPage(
+                                  duration: const Duration(milliseconds: 260),
+                                  curve: Curves.easeOutCubic,
+                                ),
+                                child: const SizedBox(
+                                  width: 40,
+                                  height: 40,
+                                  child: Icon(Icons.chevron_left_rounded,
+                                      color: Colors.white, size: 26),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (total > 1 && _index < total - 1)
+                        Positioned(
+                          right: 12,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: Material(
+                              color: Colors.white.withOpacity(0.18),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _pageCtrl.nextPage(
+                                  duration: const Duration(milliseconds: 260),
+                                  curve: Curves.easeOutCubic,
+                                ),
+                                child: const SizedBox(
+                                  width: 40,
+                                  height: 40,
+                                  child: Icon(Icons.chevron_right_rounded,
+                                      color: Colors.white, size: 26),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (total > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              total,
+                              (idx) => AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 3.5),
+                                width: _index == idx ? 8 : 6,
+                                height: _index == idx ? 8 : 6,
+                                decoration: BoxDecoration(
+                                  color: _index == idx
+                                      ? Colors.white
+                                      : Colors.white.withOpacity(0.45),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (widget.caption.trim().isNotEmpty)
+                        Text(
+                          widget.caption,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.90),
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

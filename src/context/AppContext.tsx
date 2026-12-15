@@ -97,6 +97,24 @@ interface AppContextValue {
       | 'isLiked'
     >
   ) => string;
+  updateMoment: (
+    momentId: string,
+    patch: {
+      text: string;
+      imageUrl?: string;
+      imageUrls?: string[];
+      videoUrl?: string;
+      videoName?: string;
+      linkedType?: 'plan' | 'challenge' | 'goal';
+      linkedId?: string;
+      linkedTitle?: string;
+      proofStatus?: Moment['proofStatus'];
+      proofSubmittedBy?: PartnerRole;
+      proofTimestamp?: string;
+      proofLocation?: string;
+    }
+  ) => void;
+  deleteMoment: (momentId: string) => void;
   toggleMomentLike: (momentId: string) => void;
   addMomentComment: (momentId: string, text: string, parentCommentId?: string) => void;
   toggleMomentCommentLike: (
@@ -110,6 +128,8 @@ interface AppContextValue {
     text: string;
     imageUrl?: string;
     imageUrls?: string[];
+    videoUrl?: string;
+    videoName?: string;
     locationTag?: string;
   }) => void;
   verifyProofMoment: (momentId: string, approved: boolean, reason?: string) => void;
@@ -462,6 +482,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       text: input.text,
       imageUrl: input.imageUrl ?? input.imageUrls?.[0],
       imageUrls: input.imageUrls,
+      videoUrl: input.videoUrl,
       videoName: input.videoName,
       heartCount: 0,
       createdAt: new Date().toISOString(),
@@ -530,12 +551,144 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     return id;
   };
 
+  const updateMoment: AppContextValue['updateMoment'] = (momentId, patch) => {
+    const existing = moments.find((m) => m.id === momentId);
+    if (!existing) return;
+
+    setMoments((prev) =>
+      prev.map((m) =>
+        m.id === momentId
+          ? {
+              ...m,
+              text: patch.text,
+              imageUrl: patch.imageUrl ?? patch.imageUrls?.[0],
+              imageUrls: patch.imageUrls,
+              videoUrl: patch.videoUrl,
+              videoName: patch.videoName,
+              linkedType: patch.linkedType,
+              linkedId: patch.linkedId,
+              linkedTitle: patch.linkedTitle,
+              proofStatus: patch.proofStatus,
+              proofSubmittedBy: patch.proofSubmittedBy,
+              proofTimestamp: patch.proofTimestamp,
+              proofLocation: patch.proofLocation,
+            }
+          : m
+      )
+    );
+
+    if (patch.linkedType && patch.linkedId && patch.proofStatus === 'pending_verification') {
+      if (patch.linkedType === 'plan') {
+        setPlans((prev) =>
+          prev.map((p) =>
+            p.id === patch.linkedId
+              ? {
+                  ...p,
+                  status: 'pending',
+                  statusLabel: 'Proof Sent',
+                  proofStatus: 'pending_verification',
+                  proofMomentId: momentId,
+                }
+              : p
+          )
+        );
+      } else if (patch.linkedType === 'challenge') {
+        setChallenges((prev) =>
+          prev.map((c) =>
+            c.id === patch.linkedId
+              ? {
+                  ...c,
+                  status: 'proof_submitted',
+                  proofStatus: 'pending_verification',
+                  proofMomentId: momentId,
+                }
+              : c
+          )
+        );
+      } else if (patch.linkedType === 'goal') {
+        setLifeGoals((prev) =>
+          prev.map((g) =>
+            g.id === patch.linkedId
+              ? {
+                  ...g,
+                  status: 'proof_submitted',
+                  proofStatus: 'pending_verification',
+                  proofMomentId: momentId,
+                }
+              : g
+          )
+        );
+      }
+    }
+
+    showToast('Moment updated! ✨', 'success');
+  };
+
+  const deleteMoment = (momentId: string) => {
+    const target = moments.find((m) => m.id === momentId);
+    if (!target) return;
+
+    setMoments((prev) => prev.filter((m) => m.id !== momentId));
+
+    if (target.linkedType === 'plan' && target.linkedId) {
+      setPlans((prev) =>
+        prev.map((p) =>
+          p.id === target.linkedId &&
+          p.proofMomentId === momentId &&
+          p.proofStatus !== 'verified'
+            ? {
+                ...p,
+                status: 'active',
+                statusLabel: 'Scheduled',
+                proofStatus: 'none',
+                proofMomentId: undefined,
+              }
+            : p
+        )
+      );
+    } else if (target.linkedType === 'challenge' && target.linkedId) {
+      setChallenges((prev) =>
+        prev.map((c) =>
+          c.id === target.linkedId &&
+          c.proofMomentId === momentId &&
+          c.proofStatus !== 'verified'
+            ? {
+                ...c,
+                status: 'accepted',
+                proofStatus: 'none',
+                proofMomentId: undefined,
+              }
+            : c
+        )
+      );
+    } else if (target.linkedType === 'goal' && target.linkedId) {
+      setLifeGoals((prev) =>
+        prev.map((g) =>
+          g.id === target.linkedId &&
+          g.proofMomentId === momentId &&
+          g.proofStatus !== 'verified'
+            ? {
+                ...g,
+                status: 'active',
+                proofStatus: 'none',
+                proofMomentId: undefined,
+              }
+            : g
+        )
+      );
+    }
+
+    showToast('Moment deleted from timeline.', 'info');
+  };
+
   const submitActivityProof: AppContextValue['submitActivityProof'] = ({
     linkedType,
     linkedId,
     text,
     imageUrl,
     imageUrls,
+    videoUrl,
+    videoName,
     locationTag,
   }) => {
     let linkedTitle = 'Activity';
@@ -558,6 +711,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       text,
       imageUrl: imageUrl ?? imageUrls?.[0],
       imageUrls,
+      videoUrl,
+      videoName,
       linkedType,
       linkedId,
       linkedTitle,
@@ -1349,6 +1504,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         updateProfile,
         moments,
         addMoment,
+        updateMoment,
+        deleteMoment,
         toggleMomentLike,
         addMomentComment,
         toggleMomentCommentLike,

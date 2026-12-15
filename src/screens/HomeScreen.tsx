@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Coffee,
   Compass,
   Film,
@@ -12,15 +14,21 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Pencil,
+  Play,
   Send,
   ShieldCheck,
   Sparkles,
   ThumbsUp,
+  Trash2,
   Utensils,
+  Volume2,
+  VolumeX,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { PlanItem } from '../types';
+import { Moment, PlanItem } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { AddMomentModal } from '../components/AddMomentModal';
 
@@ -35,6 +43,217 @@ function formatTimeAgo(iso: string): string {
   if (days < 7) return `${days}d ago`;
   return `${Math.floor(days / 7)}w ago`;
 }
+
+const MomentImageCarousel: React.FC<{
+  urls: string[];
+  altBase: string;
+  onImageClick: (index: number) => void;
+}> = ({ urls, altBase, onImageClick }) => {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  const scrollToIdx = (nextIdx: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(urls.length - 1, nextIdx));
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
+    setActiveIdx(clamped);
+  };
+
+  const handleScroll = () => {
+    const el = scrollerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== activeIdx) setActiveIdx(idx);
+  };
+
+  return (
+    <div className="relative w-full aspect-square group">
+      <div
+        ref={scrollerRef}
+        onScroll={handleScroll}
+        className="w-full h-full flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
+      >
+        {urls.map((url, imgIdx) => (
+          <img
+            key={`${altBase}-${imgIdx}`}
+            src={url}
+            alt={`${altBase} ${imgIdx + 1}`}
+            onClick={() => onImageClick(imgIdx)}
+            className="w-full h-full shrink-0 snap-center object-cover cursor-pointer"
+          />
+        ))}
+      </div>
+
+      <div className="absolute top-2.5 right-3 px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold pointer-events-none">
+        {activeIdx + 1} / {urls.length}
+      </div>
+
+      {activeIdx > 0 && (
+        <button
+          type="button"
+          onClick={() => scrollToIdx(activeIdx - 1)}
+          aria-label="Previous photo"
+          className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 text-white flex items-center justify-center hover:bg-black/65 cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+      )}
+
+      {activeIdx < urls.length - 1 && (
+        <button
+          type="button"
+          onClick={() => scrollToIdx(activeIdx + 1)}
+          aria-label="Next photo"
+          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 text-white flex items-center justify-center hover:bg-black/65 cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      )}
+
+      <div className="absolute bottom-2.5 inset-x-0 flex items-center justify-center gap-1.5 pointer-events-none">
+        {urls.map((_, idx) => (
+          <span
+            key={idx}
+            className={`rounded-full transition-all ${
+              idx === activeIdx
+                ? 'w-2 h-2 bg-white'
+                : 'w-1.5 h-1.5 bg-white/55'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const MomentSinglePhoto: React.FC<{
+  src: string;
+  alt: string;
+  onClick: () => void;
+}> = ({ src, alt, onClick }) => {
+  const [aspectRatio, setAspectRatio] = useState<number>(4 / 3);
+
+  return (
+    <div
+      onClick={onClick}
+      style={{ aspectRatio }}
+      className="w-full overflow-hidden bg-black/5 cursor-pointer"
+    >
+      <img
+        src={src}
+        alt={alt}
+        onLoad={(e) => {
+          const img = e.currentTarget;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            const raw = img.naturalWidth / img.naturalHeight;
+            setAspectRatio(Math.max(0.8, Math.min(1.91, raw)));
+          }
+        }}
+        className="w-full h-full object-cover"
+      />
+    </div>
+  );
+};
+
+const MomentVideoPlayer: React.FC<{
+  src: string;
+  onExpand: () => void;
+}> = ({ src, onExpand }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [aspectRatio, setAspectRatio] = useState<number>(4 / 3);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    const video = videoRef.current;
+    if (!el || !video) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+          video.play().catch(() => {
+            // Browser may block unmuted autoplay; ensure muted fallback
+            video.muted = true;
+            setIsMuted(true);
+            video.play().catch(() => {});
+          });
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: [0, 0.35, 0.55, 0.85] }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [src]);
+
+  return (
+    <div
+      ref={containerRef}
+      onClick={() => {
+        videoRef.current?.pause();
+        onExpand();
+      }}
+      style={{ aspectRatio }}
+      className="relative w-full bg-black cursor-pointer group overflow-hidden"
+    >
+      <video
+        ref={videoRef}
+        src={src}
+        muted={isMuted}
+        loop
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          if (v.videoWidth > 0 && v.videoHeight > 0) {
+            const raw = v.videoWidth / v.videoHeight;
+            setAspectRatio(Math.max(0.8, Math.min(1.91, raw)));
+          }
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        className="w-full h-full object-cover bg-black"
+      />
+      {!isPlaying && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="w-12 h-12 rounded-full bg-black/55 text-white flex items-center justify-center">
+            <Play className="w-6 h-6 ml-0.5" fill="currentColor" />
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          const video = videoRef.current;
+          const next = !isMuted;
+          setIsMuted(next);
+          if (video) {
+            video.muted = next;
+            if (!next && video.paused) {
+              video.play().catch(() => {});
+            }
+          }
+        }}
+        aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+        className="absolute bottom-2.5 right-3 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+      >
+        {isMuted ? (
+          <VolumeX className="w-4 h-4" />
+        ) : (
+          <Volume2 className="w-4 h-4" />
+        )}
+      </button>
+    </div>
+  );
+};
 
 function PlanIcon({ name, color }: { name: PlanItem['iconName']; color: string }) {
   const props = { className: 'w-4 h-4', style: { color } };
@@ -59,6 +278,7 @@ export const HomeScreen: React.FC = () => {
     user,
     activeRole,
     moments,
+    deleteMoment,
     toggleMomentLike,
     addMomentComment,
     toggleMomentCommentLike,
@@ -73,6 +293,17 @@ export const HomeScreen: React.FC = () => {
   } = useApp();
 
   const [showAddMoment, setShowAddMoment] = useState(false);
+  const [editingMoment, setEditingMoment] = useState<Moment | null>(null);
+  const [deletingMoment, setDeletingMoment] = useState<Moment | null>(null);
+  const [openMenuMomentId, setOpenMenuMomentId] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{
+    type?: 'image' | 'video';
+    urls: string[];
+    index: number;
+    caption?: string;
+  } | null>(null);
+  const lightboxScrollerRef = useRef<HTMLDivElement>(null);
+
   const [heartWaveKey, setHeartWaveKey] = useState(0);
   const [showHeartBanner, setShowHeartBanner] = useState(false);
   const [poppedMomentId, setPoppedMomentId] = useState<string | null>(null);
@@ -90,6 +321,52 @@ export const HomeScreen: React.FC = () => {
       if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!openMenuMomentId) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-moment-menu]')) {
+        setOpenMenuMomentId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [openMenuMomentId]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const scroller = lightboxScrollerRef.current;
+    if (scroller) {
+      scroller.scrollTo({
+        left: lightbox.index * scroller.clientWidth,
+        behavior: 'auto',
+      });
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightbox(null);
+      } else if (e.key === 'ArrowLeft') {
+        setLightbox((prev) => {
+          if (!prev || prev.index <= 0) return prev;
+          const nextIdx = prev.index - 1;
+          const el = lightboxScrollerRef.current;
+          if (el) el.scrollTo({ left: nextIdx * el.clientWidth, behavior: 'smooth' });
+          return { ...prev, index: nextIdx };
+        });
+      } else if (e.key === 'ArrowRight') {
+        setLightbox((prev) => {
+          if (!prev || prev.index >= prev.urls.length - 1) return prev;
+          const nextIdx = prev.index + 1;
+          const el = lightboxScrollerRef.current;
+          if (el) el.scrollTo({ left: nextIdx * el.clientWidth, behavior: 'smooth' });
+          return { ...prev, index: nextIdx };
+        });
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [lightbox?.urls]);
 
   const handleHeartFabTap = () => {
     sendDailyHeart();
@@ -254,18 +531,19 @@ export const HomeScreen: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
               {moments.map((moment) => {
                 const isYou = moment.userId === user.id || moment.authorName === 'You';
                 const canVerifyProof =
                   moment.proofStatus === 'pending_verification' &&
                   moment.proofSubmittedBy !== activeRole;
+                const hasText = Boolean(moment.text && moment.text.trim().length > 0);
 
                 return (
                   <article
                     key={moment.id}
                     style={{ borderLeftColor: isYou ? '#9B59B6' : '#E8445A' }}
-                    className="bg-white rounded-2xl border-l-[3px] shadow-[0_4px_12px_rgba(0,0,0,0.06)] overflow-hidden flex flex-col"
+                    className="bg-white rounded-2xl border-l-[3px] shadow-[0_4px_12px_rgba(0,0,0,0.06)] flex flex-col"
                   >
                     <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
@@ -283,39 +561,91 @@ export const HomeScreen: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        aria-label="More options"
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#9E9E9E] hover:bg-[#FAFAFA]"
-                      >
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
+                      <div className="relative" data-moment-menu>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuMomentId((cur) =>
+                              cur === moment.id ? null : moment.id
+                            )
+                          }
+                          aria-label="More options"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#9E9E9E] hover:bg-[#FAFAFA] cursor-pointer"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+                        {openMenuMomentId === moment.id && (
+                          <div className="absolute right-0 top-9 z-30 w-36 bg-white rounded-xl shadow-lg border border-[#F0F0F0] py-1.5 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuMomentId(null);
+                                setEditingMoment(moment);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#1A1A2E] hover:bg-[#FAFAFA] flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-[#6B7280]" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuMomentId(null);
+                                setDeletingMoment(moment);
+                              }}
+                              className="w-full px-3.5 py-2 text-left text-[13px] font-medium text-[#E74C3C] hover:bg-[#FFF5F6] flex items-center gap-2.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
-                    {moment.imageUrls && moment.imageUrls.length > 1 ? (
-                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-3.5">
-                        {moment.imageUrls.map((url, imgIdx) => (
-                          <img
-                            key={`${moment.id}-img-${imgIdx}`}
-                            src={url}
-                            alt={`${moment.text || 'Shared moment'} ${imgIdx + 1}`}
-                            className="w-56 h-52 shrink-0 object-cover rounded-xl"
-                          />
-                        ))}
-                      </div>
+                    {moment.videoUrl ? (
+                      <MomentVideoPlayer
+                        src={moment.videoUrl}
+                        onExpand={() =>
+                          setLightbox({
+                            type: 'video',
+                            urls: [moment.videoUrl!],
+                            index: 0,
+                            caption: moment.text,
+                          })
+                        }
+                      />
+                    ) : moment.imageUrls && moment.imageUrls.length > 1 ? (
+                      <MomentImageCarousel
+                        urls={moment.imageUrls}
+                        altBase={moment.text || 'Shared moment'}
+                        onImageClick={(idx) =>
+                          setLightbox({
+                            type: 'image',
+                            urls: moment.imageUrls!,
+                            index: idx,
+                            caption: moment.text,
+                          })
+                        }
+                      />
                     ) : moment.imageUrl ? (
-                      <img
+                      <MomentSinglePhoto
                         src={moment.imageUrl}
                         alt={moment.text || 'Shared moment'}
-                        className="w-full h-52 object-cover"
+                        onClick={() =>
+                          setLightbox({
+                            type: 'image',
+                            urls: [moment.imageUrl!],
+                            index: 0,
+                            caption: moment.text,
+                          })
+                        }
                       />
-                    ) : null}
-
-                    {moment.videoName && (
+                    ) : moment.videoName ? (
                       <div className="mx-3.5 my-1 p-3 rounded-xl bg-[#9B59B6]/10 text-[#9B59B6] text-[12px] font-medium">
                         🎬 Video clip: {moment.videoName}
                       </div>
-                    )}
+                    ) : null}
 
                     {/* Activity Proof Verification Strip */}
                     {moment.linkedTitle && (
@@ -413,8 +743,8 @@ export const HomeScreen: React.FC = () => {
                       </div>
                     )}
 
-                    {moment.text && (
-                      <p className="px-3.5 pt-3 text-[13px] text-[#1A1A2E] leading-relaxed flex-1">
+                    {hasText && (
+                      <p className="px-3.5 pt-3 text-[13px] text-[#1A1A2E] leading-relaxed">
                         {moment.text}
                       </p>
                     )}
@@ -742,6 +1072,188 @@ export const HomeScreen: React.FC = () => {
       </div>
 
       {showAddMoment && <AddMomentModal onClose={() => setShowAddMoment(false)} />}
+
+      {editingMoment && (
+        <AddMomentModal
+          initialMoment={editingMoment}
+          onClose={() => setEditingMoment(null)}
+        />
+      )}
+
+      {deletingMoment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+          <div className="w-full max-w-sm bg-white rounded-[24px] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-bold text-[#1A1A2E]">
+                Delete moment?
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDeletingMoment(null)}
+                className="w-8 h-8 rounded-full bg-[#F5F5F5] flex items-center justify-center text-[#6B7280] hover:bg-[#EAEAEA] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[13px] text-[#6B7280] leading-relaxed">
+              This moment will be permanently removed from your timeline.
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeletingMoment(null)}
+                className="flex-1 py-2.5 rounded-xl border border-[#E5E7EB] text-[13.5px] font-semibold text-[#1A1A2E] hover:bg-[#FAFAFA] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteMoment(deletingMoment.id);
+                  setDeletingMoment(null);
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-[#E74C3C] hover:bg-[#d43b2c] text-[13.5px] font-semibold text-white cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lightbox && (
+        <div
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between select-none"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between px-4 py-3 text-white z-10"
+          >
+            <div className="text-[13px] font-semibold px-3 py-1 rounded-full bg-white/15">
+              {lightbox.type === 'video'
+                ? 'Video'
+                : lightbox.urls.length > 1
+                ? `${lightbox.index + 1} / ${lightbox.urls.length}`
+                : 'Photo'}
+            </div>
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close full image"
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex-1 flex items-center justify-center overflow-hidden"
+          >
+            {lightbox.type === 'video' ? (
+              <div
+                onClick={() => setLightbox(null)}
+                className="w-full h-full flex items-center justify-center p-4"
+              >
+                <video
+                  src={lightbox.urls[0]}
+                  controls
+                  autoPlay
+                  playsInline
+                  onClick={(e) => e.stopPropagation()}
+                  className="max-w-full max-h-[82vh] rounded-lg shadow-2xl bg-black"
+                />
+              </div>
+            ) : (
+              <div
+                ref={lightboxScrollerRef}
+                onScroll={() => {
+                  const el = lightboxScrollerRef.current;
+                  if (!el || el.clientWidth === 0) return;
+                  const idx = Math.round(el.scrollLeft / el.clientWidth);
+                  setLightbox((prev) =>
+                    prev && prev.index !== idx ? { ...prev, index: idx } : prev
+                  );
+                }}
+                className="w-full h-full flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth items-center"
+              >
+                {lightbox.urls.map((url, idx) => (
+                  <div
+                    key={`lb-${idx}`}
+                    onClick={() => setLightbox(null)}
+                    className="w-full h-full shrink-0 snap-center flex items-center justify-center p-4"
+                  >
+                    <img
+                      src={url}
+                      alt={`Expanded moment ${idx + 1}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="max-w-full max-h-[82vh] object-contain rounded-lg shadow-2xl"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {lightbox.urls.length > 1 && lightbox.index > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIdx = lightbox.index - 1;
+                  const el = lightboxScrollerRef.current;
+                  if (el) el.scrollTo({ left: nextIdx * el.clientWidth, behavior: 'smooth' });
+                  setLightbox((prev) => (prev ? { ...prev, index: nextIdx } : prev));
+                }}
+                aria-label="Previous photo"
+                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+            )}
+
+            {lightbox.urls.length > 1 && lightbox.index < lightbox.urls.length - 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIdx = lightbox.index + 1;
+                  const el = lightboxScrollerRef.current;
+                  if (el) el.scrollTo({ left: nextIdx * el.clientWidth, behavior: 'smooth' });
+                  setLightbox((prev) => (prev ? { ...prev, index: nextIdx } : prev));
+                }}
+                aria-label="Next photo"
+                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="px-6 py-4 text-center space-y-2.5"
+          >
+            {lightbox.urls.length > 1 && (
+              <div className="flex items-center justify-center gap-1.5">
+                {lightbox.urls.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`rounded-full transition-all ${
+                      idx === lightbox.index
+                        ? 'w-2.5 h-2.5 bg-white'
+                        : 'w-1.5 h-1.5 bg-white/45'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+            {lightbox.caption && (
+              <p className="text-[13px] text-white/90 max-w-2xl mx-auto line-clamp-2">
+                {lightbox.caption}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
