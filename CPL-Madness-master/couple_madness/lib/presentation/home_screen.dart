@@ -1040,11 +1040,12 @@ class _FacebookMomentPhotoState extends State<_FacebookMomentPhoto> {
   }
 
   void _resolveDimensions() {
-    final ImageProvider? provider = widget.photo.bytes != null
-        ? MemoryImage(widget.photo.bytes!)
-        : (widget.photo.url != null && widget.photo.url!.isNotEmpty
-            ? NetworkImage(widget.photo.url!)
-            : null);
+    ImageProvider<Object>? provider;
+    if (widget.photo.bytes != null) {
+      provider = MemoryImage(widget.photo.bytes!);
+    } else if (widget.photo.url != null && widget.photo.url!.isNotEmpty) {
+      provider = NetworkImage(widget.photo.url!);
+    }
     if (provider == null) return;
 
     final stream = provider.resolve(ImageConfiguration.empty);

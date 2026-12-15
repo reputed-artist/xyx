@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/seed_data.dart';
 import '../models/app_models.dart';
+import '../theme/app_theme.dart';
 
 class AppState extends ChangeNotifier {
   static const _authKey = 'couple_madness_is_auth_v2';
