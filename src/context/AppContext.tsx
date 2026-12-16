@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppRoute,
   ChallengeItem,
@@ -277,6 +277,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     return 'home';
   });
+  const routeRef = useRef<AppRoute>(route);
+  routeRef.current = route;
+
+  useEffect(() => {
+    if (!window.history.state || !window.history.state.coupleRoute) {
+      window.history.replaceState({ coupleRoute: routeRef.current }, '');
+    }
+    const handlePopState = (ev: PopStateEvent) => {
+      const target = ev.state?.coupleRoute as AppRoute | undefined;
+      if (target) {
+        setRoute(target);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (routeRef.current !== 'home' && routeRef.current !== 'auth') {
+        setRoute('home');
+        window.history.pushState({ coupleRoute: 'home' }, '');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const [plansSubTab, setPlansSubTab] = useState<PlansSubTab>('scheduled');
 
@@ -413,6 +434,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const navigate = (next: AppRoute, options?: { plansTab?: PlansSubTab }) => {
     if (options?.plansTab) {
       setPlansSubTab(options.plansTab);
+    }
+    if (next !== routeRef.current && next !== 'auth') {
+      if (next === 'home') {
+        window.history.replaceState({ coupleRoute: 'home' }, '');
+      } else {
+        window.history.pushState({ coupleRoute: next }, '');
+      }
     }
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });

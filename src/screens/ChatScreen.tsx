@@ -4,12 +4,13 @@ import {
   Camera,
   Check,
   CheckCheck,
-  Film,
+  FileText,
   Image as ImageIcon,
   Mic,
   Music,
   Paperclip,
   Phone,
+  Search,
   Send,
   Square,
   Trash2,
@@ -22,17 +23,58 @@ import { PARTNER_INFO } from '../data/mockData';
 import { CallMode, LiveKitCallModal } from '../components/LiveKitCallModal';
 import { ChatAttachment, ChatMessageStatus } from '../types';
 
-const PRESET_TRACKS = [
-  { title: 'Sunset Slow Dance.mp3', subtitle: 'Romantic Lo-Fi · 3:24' },
-  { title: 'Rainy Coffee Morning.mp3', subtitle: 'Acoustic Couple Mix · 2:58' },
-  { title: 'Starlight Drive.mp3', subtitle: 'Chill Synthwave · 4:10' },
-];
+interface DeviceContactItem {
+  name: string;
+  phone: string;
+}
 
-const PRESET_CONTACTS = [
-  { name: 'Priya Nair', phone: '+1 (555) 381-9204' },
-  { name: 'Arjun Sharma', phone: '+1 (555) 602-8819' },
-  { name: 'Chef Marco (Date Spot)', phone: '+1 (555) 219-4410' },
-];
+function parseVCardContacts(raw: string): DeviceContactItem[] {
+  const unfolded = raw.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+  const cards = unfolded.split(/BEGIN:VCARD/i).slice(1);
+  const items: DeviceContactItem[] = [];
+  const seen = new Set<string>();
+
+  for (const card of cards) {
+    const lines = card.split(/\r?\n/);
+    let name = '';
+    const phones: string[] = [];
+    for (const line of lines) {
+      const colonIdx = line.indexOf(':');
+      if (colonIdx === -1) continue;
+      const key = line.slice(0, colonIdx).toUpperCase();
+      const value = line.slice(colonIdx + 1).trim();
+      if (!value) continue;
+      if (key === 'FN' || key.startsWith('FN;')) {
+        name = value;
+      } else if (!name && (key === 'N' || key.startsWith('N;'))) {
+        name = value
+          .split(';')
+          .filter(Boolean)
+          .reverse()
+          .join(' ')
+          .trim();
+      } else if (key === 'TEL' || key.startsWith('TEL;')) {
+        phones.push(value);
+      }
+    }
+    const phone = phones[0]?.trim();
+    if (!phone) continue;
+    const normPhone = phone.replace(/[^0-9+]/g, '');
+    const displayName = name.trim();
+    const normName = displayName.replace(/[^0-9+]/g, '');
+    const hasLetter = /\p{L}/u.test(displayName);
+    if (!displayName || (normName && normName === normPhone) || (!hasLetter && /\d/.test(displayName))) {
+      continue;
+    }
+    const dedupeKey = `${displayName.toLowerCase()}|${normPhone}`;
+    if (!seen.has(dedupeKey)) {
+      seen.add(dedupeKey);
+      items.push({ name: displayName, phone });
+    }
+  }
+
+  return items.sort((a, b) => a.name.localeCompare(b.name));
+}
 
 function getLocalDateKey(iso: string): string {
   const d = new Date(iso);
@@ -67,6 +109,12 @@ function formatDuration(secs: number): string {
   const m = Math.floor(secs / 60);
   const s = secs % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function MessageTicks({ status }: { status?: ChatMessageStatus }) {
@@ -115,11 +163,12 @@ export const ChatScreen: React.FC = () => {
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
 
-  // Music & Contact modals
-  const [showMusicModal, setShowMusicModal] = useState(false);
+  // Contact modal
   const [showContactModal, setShowContactModal] = useState(false);
-  const [contactName, setContactName] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
+  const [deviceContacts, setDeviceContacts] = useState<DeviceContactItem[]>([]);
+  const [contactSearch, setContactSearch] = useState('');
+  const [contactLoading, setContactLoading] = useState(false);
+  const [contactNotice, setContactNotice] = useState<string | null>(null);
 
   // Voice Recording state
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -132,7 +181,9 @@ export const ChatScreen: React.FC = () => {
   // Hidden file inputs
   const cameraFileInputRef = useRef<HTMLInputElement | null>(null);
   const mediaFileInputRef = useRef<HTMLInputElement | null>(null);
+  const docFileInputRef = useRef<HTMLInputElement | null>(null);
   const musicFileInputRef = useRef<HTMLInputElement | null>(null);
+  const vcfFileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -234,25 +285,157 @@ export const ChatScreen: React.FC = () => {
       attachment: {
         type: 'music',
         title: file.name,
-        subtitle: 'Shared audio track',
+        subtitle: `Audio · ${formatFileSize(file.size)}`,
         url: objectUrl,
       },
     });
     e.target.value = '';
-    setShowMusicModal(false);
     setShowAttachMenu(false);
   };
 
-  const sendPresetTrack = (title: string, subtitle: string) => {
-    sendMessage(`🎵 ${title}`, {
-      attachment: {
-        type: 'music',
-        title,
-        subtitle,
-      },
-    });
-    setShowMusicModal(false);
+  const handleDocumentFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    const ext = file.name.includes('.')
+      ? file.name.split('.').pop()?.toUpperCase() || 'FILE'
+      : 'FILE';
+    const isAudio =
+      file.type.startsWith('audio/') ||
+      ['MP3', 'WAV', 'M4A', 'AAC', 'OGG', 'FLAC'].includes(ext);
+
+    if (isAudio) {
+      sendMessage(`🎵 ${file.name}`, {
+        attachment: {
+          type: 'music',
+          title: file.name,
+          subtitle: `Audio · ${formatFileSize(file.size)}`,
+          url: objectUrl,
+        },
+      });
+    } else {
+      sendMessage(`📄 ${file.name}`, {
+        attachment: {
+          type: 'document',
+          title: file.name,
+          subtitle: `${ext} · ${formatFileSize(file.size)}`,
+          url: objectUrl,
+        },
+      });
+    }
+    e.target.value = '';
     setShowAttachMenu(false);
+  };
+
+  const loadDeviceContacts = async () => {
+    const contactApi = (
+      navigator as Navigator & {
+        contacts?: {
+          select: (
+            props: string[],
+            opts?: { multiple?: boolean }
+          ) => Promise<Array<{ name?: string[]; tel?: string[] }>>;
+        };
+      }
+    ).contacts;
+
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+
+    if (inIframe || !contactApi || typeof contactApi.select !== 'function') {
+      setContactLoading(false);
+      setContactNotice(
+        inIframe
+          ? 'Browser contact access cannot open inside an embedded preview. Import a .vcf contacts file exported from your phone or open the app in a new tab.'
+          : 'Direct device contact picker is unavailable in this browser. Import a .vcf contacts file exported from your phone.'
+      );
+      return;
+    }
+
+    setContactLoading(true);
+    setContactNotice(null);
+    let timeoutId: number | undefined;
+    try {
+      const picked = await Promise.race([
+        contactApi.select(['name', 'tel'], { multiple: true }),
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => reject(new Error('timeout')), 12000);
+        }),
+      ]);
+      const parsed: DeviceContactItem[] = [];
+      const seen = new Set<string>();
+      for (const entry of picked) {
+        const phone = entry.tel?.[0]?.trim() || '';
+        const name = entry.name?.[0]?.trim() || '';
+        if (!phone || !name) continue;
+        const normPhone = phone.replace(/[^0-9+]/g, '');
+        const normName = name.replace(/[^0-9+]/g, '');
+        const hasLetter = /\p{L}/u.test(name);
+        if ((normName && normName === normPhone) || (!hasLetter && /\d/.test(name))) {
+          continue;
+        }
+        const key = `${name.toLowerCase()}|${normPhone}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          parsed.push({ name, phone });
+        }
+      }
+      if (parsed.length > 0) {
+        setDeviceContacts((prev) => {
+          const merged = [...parsed, ...prev];
+          const unique: DeviceContactItem[] = [];
+          const keys = new Set<string>();
+          for (const item of merged) {
+            const k = `${item.name.toLowerCase()}|${item.phone.replace(/[^0-9+]/g, '')}`;
+            if (!keys.has(k)) {
+              keys.add(k);
+              unique.push(item);
+            }
+          }
+          return unique.sort((a, b) => a.name.localeCompare(b.name));
+        });
+      }
+    } catch {
+      setContactNotice(
+        'Could not access device contacts directly. You can select contacts from a .vcf file below.'
+      );
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      setContactLoading(false);
+    }
+  };
+
+  const handleVcfContactsSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      const parsed = parseVCardContacts(content);
+      if (parsed.length === 0) {
+        setContactNotice('No contacts with phone numbers were found in that file.');
+      } else {
+        setContactNotice(null);
+        setDeviceContacts(parsed);
+      }
+    } catch {
+      setContactNotice('Failed to read contacts file.');
+    }
+    e.target.value = '';
+  };
+
+  const openContactModal = async () => {
+    setShowAttachMenu(false);
+    setContactSearch('');
+    setShowContactModal(true);
+    if (deviceContacts.length === 0) {
+      await loadDeviceContacts();
+    }
   };
 
   const sendSharedContact = (name: string, phone: string) => {
@@ -264,8 +447,7 @@ export const ChatScreen: React.FC = () => {
         subtitle: phone.trim(),
       },
     });
-    setContactName('');
-    setContactPhone('');
+    setContactSearch('');
     setShowContactModal(false);
     setShowAttachMenu(false);
   };
@@ -354,6 +536,41 @@ export const ChatScreen: React.FC = () => {
         </div>
       );
     }
+    if (att.type === 'document') {
+      const inner = (
+        <div
+          className={`mb-1.5 p-2.5 rounded-xl flex items-center gap-2.5 ${
+            isYou ? 'bg-white/15 hover:bg-white/20' : 'bg-white/80 hover:bg-white'
+          } transition-colors`}
+        >
+          <div className="w-9 h-9 rounded-lg bg-[#5F6CE2] text-white flex items-center justify-center shrink-0">
+            <FileText className="w-4 h-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-bold truncate">{att.title}</p>
+            {att.subtitle && (
+              <p className={`text-[10.5px] ${isYou ? 'text-white/80' : 'text-[#6B7280]'}`}>
+                {att.subtitle}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+      if (att.url) {
+        return (
+          <a
+            href={att.url}
+            download={att.title}
+            target="_blank"
+            rel="noreferrer"
+            className="block"
+          >
+            {inner}
+          </a>
+        );
+      }
+      return inner;
+    }
     if (att.type === 'music') {
       return (
         <div
@@ -362,7 +579,7 @@ export const ChatScreen: React.FC = () => {
           }`}
         >
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#9B59B6] text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#F39C12] text-white flex items-center justify-center shrink-0">
               <Music className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -445,10 +662,24 @@ export const ChatScreen: React.FC = () => {
         className="hidden"
       />
       <input
+        ref={docFileInputRef}
+        type="file"
+        accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.rtf,.odt,.ods,.odp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        onChange={handleDocumentFileSelected}
+        className="hidden"
+      />
+      <input
         ref={musicFileInputRef}
         type="file"
         accept="audio/*"
         onChange={handleMusicFileSelected}
+        className="hidden"
+      />
+      <input
+        ref={vcfFileInputRef}
+        type="file"
+        accept=".vcf,text/vcard"
+        onChange={handleVcfContactsSelected}
         className="hidden"
       />
 
@@ -572,7 +803,7 @@ export const ChatScreen: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-3 text-center">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 text-center">
               <button
                 type="button"
                 onClick={openCamera}
@@ -581,7 +812,7 @@ export const ChatScreen: React.FC = () => {
                 <div className="w-11 h-11 rounded-full bg-[#E8445A] text-white flex items-center justify-center shadow-xs">
                   <Camera className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-semibold text-[#1A1A2E]">Camera</span>
+                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight">Camera</span>
               </button>
 
               <button
@@ -592,8 +823,8 @@ export const ChatScreen: React.FC = () => {
                 <div className="w-11 h-11 rounded-full bg-[#9B59B6] text-white flex items-center justify-center shadow-xs">
                   <ImageIcon className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-semibold text-[#1A1A2E]">
-                  Image / Video
+                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight">
+                  Gallery
                 </span>
               </button>
 
@@ -601,28 +832,39 @@ export const ChatScreen: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setShowAttachMenu(false);
-                  setShowMusicModal(true);
+                  docFileInputRef.current?.click();
                 }}
-                className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-[#FFFBEB] cursor-pointer"
+                className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-[#EEF0FF] cursor-pointer"
               >
-                <div className="w-11 h-11 rounded-full bg-[#F39C12] text-white flex items-center justify-center shadow-xs">
-                  <Music className="w-5 h-5" />
+                <div className="w-11 h-11 rounded-full bg-[#5F6CE2] text-white flex items-center justify-center shadow-xs">
+                  <FileText className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-semibold text-[#1A1A2E]">Music</span>
+                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight">Document</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   setShowAttachMenu(false);
-                  setShowContactModal(true);
+                  musicFileInputRef.current?.click();
                 }}
+                className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-[#FFFBEB] cursor-pointer"
+              >
+                <div className="w-11 h-11 rounded-full bg-[#F39C12] text-white flex items-center justify-center shadow-xs">
+                  <Music className="w-5 h-5" />
+                </div>
+                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight">Audio</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={openContactModal}
                 className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-[#ECFDF5] cursor-pointer"
               >
                 <div className="w-11 h-11 rounded-full bg-[#27AE60] text-white flex items-center justify-center shadow-xs">
                   <UserCheck className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-semibold text-[#1A1A2E]">Contact</span>
+                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight">Contact</span>
               </button>
             </div>
           </div>
@@ -762,130 +1004,115 @@ export const ChatScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Music Picker Modal */}
-      {showMusicModal && (
-        <div
-          onClick={() => setShowMusicModal(false)}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1A1A2E] flex items-center gap-2">
-                <Music className="w-5 h-5 text-[#F39C12]" />
-                <span>Share Music</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowMusicModal(false)}
-                className="text-[#9E9E9E] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => musicFileInputRef.current?.click()}
-              className="w-full py-2.5 rounded-xl bg-[#F39C12] text-white text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Film className="w-4 h-4" />
-              <span>Pick Audio File From Device</span>
-            </button>
-            <p className="text-[11px] font-semibold text-[#6B7280] pt-1">
-              Or send a shared couple track:
-            </p>
-            <div className="space-y-2">
-              {PRESET_TRACKS.map((t) => (
-                <button
-                  key={t.title}
-                  type="button"
-                  onClick={() => sendPresetTrack(t.title, t.subtitle)}
-                  className="w-full text-left p-3 rounded-xl border border-[#F0F0F0] hover:bg-[#FFFBEB] flex items-center justify-between cursor-pointer"
-                >
-                  <div>
-                    <p className="text-[13px] font-bold text-[#1A1A2E]">{t.title}</p>
-                    <p className="text-[11px] text-[#6B7280]">{t.subtitle}</p>
-                  </div>
-                  <Send className="w-4 h-4 text-[#F39C12]" />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Contact Share Modal */}
-      {showContactModal && (
-        <div
-          onClick={() => setShowContactModal(false)}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-        >
+      {showContactModal && (() => {
+        const q = contactSearch.trim().toLowerCase();
+        const filteredContacts = q
+          ? deviceContacts.filter(
+              (c) =>
+                c.name.toLowerCase().includes(q) ||
+                c.phone.toLowerCase().includes(q)
+            )
+          : deviceContacts;
+
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+            onClick={() => setShowContactModal(false)}
+            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-bold text-[#1A1A2E] flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-[#27AE60]" />
-                <span>Share Contact</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowContactModal(false)}
-                className="text-[#9E9E9E] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {PRESET_CONTACTS.map((c) => (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-[16px] font-bold text-[#1A1A2E] flex items-center gap-2">
+                  <UserCheck className="w-5 h-5 text-[#27AE60]" />
+                  <span>Share Contact</span>
+                </h3>
                 <button
-                  key={c.phone}
                   type="button"
-                  onClick={() => sendSharedContact(c.name, c.phone)}
-                  className="w-full text-left p-2.5 rounded-xl border border-[#F0F0F0] hover:bg-[#ECFDF5] flex items-center justify-between cursor-pointer"
+                  onClick={() => setShowContactModal(false)}
+                  className="text-[#9E9E9E] cursor-pointer"
                 >
-                  <div>
-                    <p className="text-[13px] font-bold text-[#1A1A2E]">{c.name}</p>
-                    <p className="text-[11px] text-[#6B7280]">{c.phone}</p>
-                  </div>
-                  <Send className="w-4 h-4 text-[#27AE60]" />
+                  <X className="w-4 h-4" />
                 </button>
-              ))}
-            </div>
+              </div>
 
-            <div className="border-t border-[#F0F0F0] pt-3 space-y-2">
-              <p className="text-[11px] font-semibold text-[#6B7280]">
-                Or enter custom contact:
-              </p>
-              <input
-                type="text"
-                value={contactName}
-                onChange={(e) => setContactName(e.target.value)}
-                placeholder="Contact name"
-                className="w-full px-3 py-2 rounded-xl border border-[#E0E0E0] text-[13px]"
-              />
-              <input
-                type="tel"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="Phone number"
-                className="w-full px-3 py-2 rounded-xl border border-[#E0E0E0] text-[13px]"
-              />
-              <button
-                type="button"
-                onClick={() => sendSharedContact(contactName, contactPhone)}
-                className="w-full py-2.5 rounded-xl bg-[#27AE60] text-white text-[13px] font-bold cursor-pointer"
-              >
-                Send Contact
-              </button>
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#9E9E9E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={contactSearch}
+                  onChange={(e) => setContactSearch(e.target.value)}
+                  placeholder="Search contacts..."
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-[#E0E0E0] text-[13px] focus:outline-none focus:border-[#27AE60]"
+                />
+                {contactSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setContactSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9E9E] hover:text-[#1A1A2E] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {contactLoading ? (
+                <div className="py-8 text-center text-[13px] text-[#6B7280]">
+                  Accessing contacts...
+                </div>
+              ) : filteredContacts.length > 0 ? (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
+                  {filteredContacts.map((c) => (
+                    <button
+                      key={`${c.name}-${c.phone}`}
+                      type="button"
+                      onClick={() => sendSharedContact(c.name, c.phone)}
+                      className="w-full text-left p-2.5 rounded-xl border border-[#F0F0F0] hover:bg-[#ECFDF5] flex items-center justify-between cursor-pointer"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <p className="text-[13px] font-bold text-[#1A1A2E] truncate">
+                          {c.name}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280] truncate">
+                          {c.phone}
+                        </p>
+                      </div>
+                      <Send className="w-4 h-4 text-[#27AE60] shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-5 px-3 text-center space-y-2.5">
+                  <p className="text-[12.5px] text-[#6B7280]">
+                    {contactNotice ||
+                      (deviceContacts.length > 0
+                        ? 'No matching contacts found.'
+                        : 'Select contacts from your device to share.')}
+                  </p>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={loadDeviceContacts}
+                      className="px-3.5 py-2 rounded-xl bg-[#27AE60] text-white text-[12px] font-bold cursor-pointer"
+                    >
+                      Access Contacts
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => vcfFileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl border border-[#E0E0E0] text-[#1A1A2E] text-[12px] font-semibold cursor-pointer"
+                    >
+                      Import .vcf
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {activeCallMode && (
         <LiveKitCallModal

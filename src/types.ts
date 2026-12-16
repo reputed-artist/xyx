@@ -137,7 +137,7 @@ export interface LifeGoalItem {
 
 export type ChatMessageStatus = 'sent' | 'delivered' | 'read';
 
-export type ChatAttachmentType = 'image' | 'video' | 'music' | 'contact' | 'voice';
+export type ChatAttachmentType = 'image' | 'video' | 'music' | 'document' | 'contact' | 'voice';
 
 export interface ChatAttachment {
   type: ChatAttachmentType;

@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/seed_data.dart';
@@ -25,18 +29,6 @@ class _ChatScreenState extends State<ChatScreen> {
   int _recordingSec = 0;
   Timer? _recordingTimer;
   String? _playingVoiceId;
-
-  static const _presetTracks = [
-    (title: 'Sunset Slow Dance.mp3', subtitle: 'Romantic Lo-Fi · 3:24'),
-    (title: 'Rainy Coffee Morning.mp3', subtitle: 'Acoustic Couple Mix · 2:58'),
-    (title: 'Starlight Drive.mp3', subtitle: 'Chill Synthwave · 4:10'),
-  ];
-
-  static const _presetContacts = [
-    (name: 'Priya Nair', phone: '+1 (555) 381-9204'),
-    (name: 'Arjun Sharma', phone: '+1 (555) 602-8819'),
-    (name: 'Chef Marco (Date Spot)', phone: '+1 (555) 219-4410'),
-  ];
 
   @override
   void dispose() {
@@ -127,6 +119,12 @@ class _ChatScreenState extends State<ChatScreen> {
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
   Future<void> _pickCamera(AppState appState) async {
     try {
       XFile? file;
@@ -158,47 +156,38 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {}
   }
 
-  Future<void> _pickImageOrVideo(AppState appState) async {
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Choose Media Type',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop('image'),
-            child: const Row(
-              children: [
-                Icon(Icons.photo_library, color: AppTheme.secondary),
-                SizedBox(width: 10),
-                Text('Photo from Gallery'),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop('video'),
-            child: const Row(
-              children: [
-                Icon(Icons.video_library, color: AppTheme.primary),
-                SizedBox(width: 10),
-                Text('Video Clip'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    if (choice == null) return;
+  bool _isVideoXFile(XFile f) {
+    final mime = f.mimeType?.toLowerCase() ?? '';
+    if (mime.startsWith('video/')) return true;
+    final candidate = (f.name.isNotEmpty ? f.name : f.path).toLowerCase();
+    return candidate.endsWith('.mp4') ||
+        candidate.endsWith('.mov') ||
+        candidate.endsWith('.m4v') ||
+        candidate.endsWith('.webm') ||
+        candidate.endsWith('.avi') ||
+        candidate.endsWith('.mkv') ||
+        candidate.endsWith('.3gp') ||
+        candidate.endsWith('.ogv');
+  }
 
+  Future<void> _pickImageOrVideo(AppState appState) async {
     try {
-      if (choice == 'image') {
-        final file = await _picker.pickImage(
-          source: ImageSource.gallery,
-          maxWidth: 1200,
-          imageQuality: 85,
+      final file = await _picker.pickMedia(
+        maxWidth: 1200,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      if (_isVideoXFile(file)) {
+        appState.sendMessage(
+          '🎬 ${file.name}',
+          attachment: ChatAttachment(
+            type: ChatAttachmentType.video,
+            title: file.name,
+            subtitle: 'Video clip ready to play',
+            filePath: file.path,
+          ),
         );
-        if (file == null) return;
+      } else {
         final bytes = await file.readAsBytes();
         appState.sendMessage(
           '',
@@ -209,15 +198,87 @@ class _ChatScreenState extends State<ChatScreen> {
             imageBytes: bytes,
           ),
         );
-      } else {
-        final file = await _picker.pickVideo(source: ImageSource.gallery);
-        if (file == null) return;
+      }
+      _scrollToBottom();
+    } catch (_) {}
+  }
+
+  Future<void> _pickAudioFile(AppState appState) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        allowMultiple: false,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      final ext = (file.extension ?? '').toUpperCase();
+      appState.sendMessage(
+        '🎵 ${file.name}',
+        attachment: ChatAttachment(
+          type: ChatAttachmentType.music,
+          title: file.name,
+          subtitle: 'Audio · ${_formatFileSize(file.size)}',
+          filePath: file.path,
+          fileExt: ext.isNotEmpty ? ext : null,
+        ),
+      );
+      _scrollToBottom();
+    } catch (_) {}
+  }
+
+  Future<void> _pickDocumentFile(AppState appState) async {
+    try {
+      FilePickerResult? result;
+      try {
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const [
+            'pdf',
+            'doc',
+            'docx',
+            'ppt',
+            'pptx',
+            'xls',
+            'xlsx',
+            'txt',
+            'csv',
+            'rtf',
+            'odt',
+            'ods',
+            'odp',
+          ],
+          allowMultiple: false,
+        );
+      } catch (_) {
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.any,
+          allowMultiple: false,
+        );
+      }
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      final ext = (file.extension ?? 'FILE').toUpperCase();
+      const audioExts = {'MP3', 'M4A', 'WAV', 'AAC', 'OGG', 'FLAC'};
+      if (audioExts.contains(ext)) {
         appState.sendMessage(
-          '🎬 ${file.name}',
+          '🎵 ${file.name}',
           attachment: ChatAttachment(
-            type: ChatAttachmentType.video,
+            type: ChatAttachmentType.music,
             title: file.name,
-            subtitle: 'Video clip ready to play',
+            subtitle: 'Audio · ${_formatFileSize(file.size)}',
+            filePath: file.path,
+            fileExt: ext,
+          ),
+        );
+      } else {
+        appState.sendMessage(
+          '📄 ${file.name}',
+          attachment: ChatAttachment(
+            type: ChatAttachmentType.document,
+            title: file.name,
+            subtitle: '$ext · ${_formatFileSize(file.size)}',
+            filePath: file.path,
+            fileExt: ext,
           ),
         );
       }
@@ -225,388 +286,26 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {}
   }
 
-  Future<void> _openMusicSheet(AppState appState) async {
-    final trackCtrl = TextEditingController();
-    await showDialog(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.music_note_rounded,
-                            color: AppTheme.warning, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'Share Music',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Material(
-                      color: const Color(0xFFF5F5F5),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: () => Navigator.of(ctx).pop(),
-                        customBorder: const CircleBorder(),
-                        child: const SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: Icon(Icons.close,
-                              color: AppTheme.textSecondary, size: 17),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ..._presetTracks.map(
-                  (t) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        appState.sendMessage(
-                          '🎵 ${t.title}',
-                          attachment: ChatAttachment(
-                            type: ChatAttachmentType.music,
-                            title: t.title,
-                            subtitle: t.subtitle,
-                          ),
-                        );
-                        Navigator.of(ctx).pop();
-                        _scrollToBottom();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFF0F0F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 18,
-                              backgroundColor: Color(0xFFFFF3E0),
-                              child: Icon(Icons.music_note,
-                                  color: AppTheme.warning, size: 18),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t.title,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.textPrimary)),
-                                  Text(t.subtitle,
-                                      style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppTheme.textSecondary)),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.send_rounded,
-                                color: AppTheme.warning, size: 17),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: trackCtrl,
-                        style: const TextStyle(fontSize: 13),
-                        decoration: InputDecoration(
-                          hintText: 'Or type song / audio name...',
-                          hintStyle: const TextStyle(
-                              fontSize: 12.5, color: AppTheme.textMuted),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE0E0E0)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE0E0E0)),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Material(
-                      color: AppTheme.warning,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          final title = trackCtrl.text.trim();
-                          if (title.isEmpty) return;
-                          appState.sendMessage(
-                            '🎵 $title',
-                            attachment: ChatAttachment(
-                              type: ChatAttachmentType.music,
-                              title: title,
-                              subtitle: 'Shared audio track',
-                            ),
-                          );
-                          Navigator.of(ctx).pop();
-                          _scrollToBottom();
-                        },
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                          child: Text(
-                            'Send',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    trackCtrl.dispose();
-  }
 
   Future<void> _openContactSheet(AppState appState) async {
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
     await showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.person_pin_rounded,
-                            color: AppTheme.success, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'Share Contact',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Material(
-                      color: const Color(0xFFF5F5F5),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: () => Navigator.of(ctx).pop(),
-                        customBorder: const CircleBorder(),
-                        child: const SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: Icon(Icons.close,
-                              color: AppTheme.textSecondary, size: 17),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ..._presetContacts.map(
-                  (c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        appState.sendMessage(
-                          'Shared contact: ${c.name}',
-                          attachment: ChatAttachment(
-                            type: ChatAttachmentType.contact,
-                            title: c.name,
-                            subtitle: c.phone,
-                          ),
-                        );
-                        Navigator.of(ctx).pop();
-                        _scrollToBottom();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFF0F0F0)),
-                        ),
-                        child: Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 18,
-                              backgroundColor: Color(0xFFE8F8F0),
-                              child: Icon(Icons.person,
-                                  color: AppTheme.success, size: 18),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(c.name,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.textPrimary)),
-                                  Text(c.phone,
-                                      style: const TextStyle(
-                                          fontSize: 11,
-                                          color: AppTheme.textSecondary)),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.send_rounded,
-                                color: AppTheme.success, size: 17),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const Divider(height: 18, color: Color(0xFFF0F0F0)),
-                TextField(
-                  controller: nameCtrl,
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Contact name',
-                    hintStyle: const TextStyle(
-                        fontSize: 12.5, color: AppTheme.textMuted),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Phone number',
-                    hintStyle: const TextStyle(
-                        fontSize: 12.5, color: AppTheme.textMuted),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Material(
-                  color: AppTheme.success,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      if (nameCtrl.text.trim().isEmpty ||
-                          phoneCtrl.text.trim().isEmpty) {
-                        return;
-                      }
-                      appState.sendMessage(
-                        'Shared contact: ${nameCtrl.text.trim()}',
-                        attachment: ChatAttachment(
-                          type: ChatAttachmentType.contact,
-                          title: nameCtrl.text.trim(),
-                          subtitle: phoneCtrl.text.trim(),
-                        ),
-                      );
-                      Navigator.of(ctx).pop();
-                      _scrollToBottom();
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(
-                        child: Text(
-                          'Send Contact',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      builder: (ctx) => _ContactPickerDialog(
+        onSendContact: (name, phone) {
+          appState.sendMessage(
+            'Shared contact: $name',
+            attachment: ChatAttachment(
+              type: ChatAttachmentType.contact,
+              title: name,
+              subtitle: phone,
             ),
-          ),
-        ),
+          );
+          Navigator.of(ctx).pop();
+          _scrollToBottom();
+        },
       ),
     );
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
   }
 
   void _startVoiceRecording() {
@@ -709,6 +408,54 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   Text(
                     att.subtitle ?? 'Video clip',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: isYou ? Colors.white70 : AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (att.type == ChatAttachmentType.document) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color:
+              isYou ? Colors.white.withOpacity(0.18) : const Color(0xFFEEF0FF),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircleAvatar(
+              radius: 16,
+              backgroundColor: Color(0xFF5F6CE2),
+              child:
+                  Icon(Icons.description_rounded, color: Colors.white, size: 17),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    att.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isYou ? Colors.white : AppTheme.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    att.subtitle ?? 'Document',
                     style: TextStyle(
                       fontSize: 10.5,
                       color: isYou ? Colors.white70 : AppTheme.textSecondary,
@@ -1143,45 +890,85 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                               const SizedBox(height: 12),
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
                                 children: [
-                                  _AttachOption(
-                                    label: 'Camera',
-                                    icon: Icons.camera_alt_outlined,
-                                    color: AppTheme.primary,
-                                    onTap: () {
-                                      setState(() => _showAttachMenu = false);
-                                      _pickCamera(appState);
-                                    },
+                                  Expanded(
+                                    child: Center(
+                                      child: _AttachOption(
+                                        label: 'Camera',
+                                        icon: Icons.camera_alt_outlined,
+                                        color: AppTheme.primary,
+                                        onTap: () {
+                                          setState(
+                                              () => _showAttachMenu = false);
+                                          _pickCamera(appState);
+                                        },
+                                      ),
+                                    ),
                                   ),
-                                  _AttachOption(
-                                    label: 'Image / Video',
-                                    icon: Icons.image_outlined,
-                                    color: AppTheme.secondary,
-                                    onTap: () {
-                                      setState(() => _showAttachMenu = false);
-                                      _pickImageOrVideo(appState);
-                                    },
+                                  Expanded(
+                                    child: Center(
+                                      child: _AttachOption(
+                                        label: 'Gallery',
+                                        icon: Icons.image_outlined,
+                                        color: AppTheme.secondary,
+                                        onTap: () {
+                                          setState(
+                                              () => _showAttachMenu = false);
+                                          _pickImageOrVideo(appState);
+                                        },
+                                      ),
+                                    ),
                                   ),
-                                  _AttachOption(
-                                    label: 'Music',
-                                    icon: Icons.music_note_outlined,
-                                    color: AppTheme.warning,
-                                    onTap: () {
-                                      setState(() => _showAttachMenu = false);
-                                      _openMusicSheet(appState);
-                                    },
+                                  Expanded(
+                                    child: Center(
+                                      child: _AttachOption(
+                                        label: 'Document',
+                                        icon: Icons.description_outlined,
+                                        color: const Color(0xFF5F6CE2),
+                                        onTap: () {
+                                          setState(
+                                              () => _showAttachMenu = false);
+                                          _pickDocumentFile(appState);
+                                        },
+                                      ),
+                                    ),
                                   ),
-                                  _AttachOption(
-                                    label: 'Contact',
-                                    icon: Icons.person_outline_rounded,
-                                    color: AppTheme.success,
-                                    onTap: () {
-                                      setState(() => _showAttachMenu = false);
-                                      _openContactSheet(appState);
-                                    },
+                                  Expanded(
+                                    child: Center(
+                                      child: _AttachOption(
+                                        label: 'Audio',
+                                        icon: Icons.audiotrack_outlined,
+                                        color: AppTheme.warning,
+                                        onTap: () {
+                                          setState(
+                                              () => _showAttachMenu = false);
+                                          _pickAudioFile(appState);
+                                        },
+                                      ),
+                                    ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Center(
+                                      child: _AttachOption(
+                                        label: 'Contact',
+                                        icon: Icons.person_outline_rounded,
+                                        color: AppTheme.success,
+                                        onTap: () {
+                                          setState(
+                                              () => _showAttachMenu = false);
+                                          _openContactSheet(appState);
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                  const Expanded(child: SizedBox.shrink()),
+                                  const Expanded(child: SizedBox.shrink()),
+                                  const Expanded(child: SizedBox.shrink()),
                                 ],
                               ),
                             ],
@@ -1400,3 +1187,357 @@ class _AttachOption extends StatelessWidget {
     );
   }
 }
+
+class _ContactPickerDialog extends StatefulWidget {
+  final void Function(String name, String phone) onSendContact;
+
+  const _ContactPickerDialog({required this.onSendContact});
+
+  @override
+  State<_ContactPickerDialog> createState() => _ContactPickerDialogState();
+}
+
+class _ContactPickerDialogState extends State<_ContactPickerDialog> {
+  static const _contactsChannel = MethodChannel('com.couplemadness.app/contacts');
+  static List<({String name, String phone})>? _cachedContacts;
+
+  final _searchCtrl = TextEditingController();
+  bool _loading = true;
+  bool _permissionDenied = false;
+  List<({String name, String phone})> _contacts = [];
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final cached = _cachedContacts;
+    if (cached != null && cached.isNotEmpty) {
+      _contacts = cached;
+      _loading = false;
+    } else {
+      _loadContacts();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadContacts() async {
+    setState(() {
+      _loading = true;
+      _permissionDenied = false;
+    });
+    try {
+      final parsed = <({String name, String phone})>[];
+      final nonPhoneChars = RegExp(r'[^0-9+]');
+      final hasLetterRegex = RegExp(r'[A-Za-z\u00C0-\u024F\u0900-\u097F]');
+      bool isPhoneOnlyLabel(String label, String normPhone) {
+        final t = label.trim();
+        if (t.isEmpty) return true;
+        final normLabel = t.replaceAll(nonPhoneChars, '');
+        if (normLabel.isNotEmpty && normLabel == normPhone) return true;
+        return !hasLetterRegex.hasMatch(t) && RegExp(r'\d').hasMatch(t);
+      }
+
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        final rawList = await _contactsChannel
+            .invokeMethod<List<dynamic>>('getPhoneContacts')
+            .timeout(const Duration(seconds: 15));
+        if (rawList != null) {
+          for (final item in rawList) {
+            if (item is Map) {
+              final name = (item['name'] ?? '').toString().trim();
+              final phone = (item['phone'] ?? '').toString().trim();
+              if (phone.isEmpty || name.isEmpty) continue;
+              parsed.add((name: name, phone: phone));
+            }
+          }
+        }
+      } else {
+        final granted = await FlutterContacts.requestPermission(readonly: true)
+            .timeout(const Duration(seconds: 15));
+        if (!granted) {
+          if (mounted) {
+            setState(() {
+              _loading = false;
+              _permissionDenied = true;
+            });
+          }
+          return;
+        }
+        final raw = await FlutterContacts.getContacts(
+          withProperties: true,
+          withThumbnail: false,
+          withPhoto: false,
+        ).timeout(const Duration(seconds: 15));
+        final seen = <String>{};
+        for (final c in raw) {
+          if (c.phones.isEmpty) continue;
+          final phone = c.phones.first.number.trim();
+          final normPhone = phone.replaceAll(nonPhoneChars, '');
+          if (phone.isEmpty || normPhone.isEmpty) continue;
+          final structured =
+              '${c.name.first.trim()} ${c.name.last.trim()}'.trim();
+          final candidate =
+              structured.isNotEmpty ? structured : c.displayName.trim();
+          if (isPhoneOnlyLabel(candidate, normPhone)) continue;
+          final key = '${candidate.toLowerCase()}|$normPhone';
+          if (seen.add(key)) {
+            parsed.add((name: candidate, phone: phone));
+          }
+        }
+        parsed.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      }
+      _cachedContacts = parsed;
+      if (mounted) {
+        setState(() {
+          _contacts = parsed;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _permissionDenied = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? _contacts
+        : _contacts
+            .where((c) =>
+                c.name.toLowerCase().contains(q) ||
+                c.phone.toLowerCase().contains(q))
+            .toList();
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.person_pin_rounded,
+                          color: AppTheme.success, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'Share Contact',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Material(
+                    color: const Color(0xFFF5F5F5),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Icon(Icons.close,
+                            color: AppTheme.textSecondary, size: 17),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => _query = v),
+                style: const TextStyle(fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: 'Search contacts...',
+                  hintStyle: const TextStyle(
+                      fontSize: 12.5, color: AppTheme.textMuted),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      size: 18, color: AppTheme.textMuted),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded,
+                              size: 16, color: AppTheme.textMuted),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: _loading
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppTheme.success,
+                          ),
+                        ),
+                      )
+                    : _permissionDenied
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Allow contacts permission to view and share your contacts.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Material(
+                                  color: AppTheme.success,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: _loadContacts,
+                                    child: const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 18, vertical: 10),
+                                      child: Text(
+                                        'Allow Access',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : filtered.isEmpty
+                            ? const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 28),
+                                child: Center(
+                                  child: Text(
+                                    'No matching contacts found.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                shrinkWrap: true,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (_, idx) {
+                                  final c = filtered[idx];
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () =>
+                                        widget.onSendContact(c.name, c.phone),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                            color: const Color(0xFFF0F0F0)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const CircleAvatar(
+                                            radius: 18,
+                                            backgroundColor: Color(0xFFE8F8F0),
+                                            child: Icon(Icons.person,
+                                                color: AppTheme.success,
+                                                size: 18),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  c.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppTheme.textPrimary,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  c.phone,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Icon(Icons.send_rounded,
+                                              color: AppTheme.success,
+                                              size: 17),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

@@ -430,7 +430,7 @@ class LifeGoalItem {
 
 enum ChatMessageStatus { sent, delivered, read }
 
-enum ChatAttachmentType { image, video, music, contact, voice }
+enum ChatAttachmentType { image, video, music, document, contact, voice }
 
 class ChatAttachment {
   final ChatAttachmentType type;
@@ -438,6 +438,8 @@ class ChatAttachment {
   final String? subtitle;
   final Uint8List? imageBytes;
   final int? durationSec;
+  final String? filePath;
+  final String? fileExt;
 
   const ChatAttachment({
     required this.type,
@@ -445,6 +447,8 @@ class ChatAttachment {
     this.subtitle,
     this.imageBytes,
     this.durationSec,
+    this.filePath,
+    this.fileExt,
   });
 }
 

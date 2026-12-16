@@ -92,47 +92,58 @@ class _AppShellState extends State<AppShell> {
       return const AuthScreen();
     }
 
-    return Stack(
-      children: [
-        _buildActiveScreen(appState.route),
-        if (appState.route != AppRoute.coupleLevel &&
-            appState.route != AppRoute.chat)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppBottomNav(
-              currentRoute: appState.route,
-              onSelect: (next) => appState.navigate(next),
+    final isOnHome = appState.route == AppRoute.home;
+
+    return PopScope<Object?>(
+      canPop: isOnHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (appState.route != AppRoute.home) {
+          appState.navigate(AppRoute.home);
+        }
+      },
+      child: Stack(
+        children: [
+          _buildActiveScreen(appState.route),
+          if (appState.route != AppRoute.coupleLevel &&
+              appState.route != AppRoute.chat)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AppBottomNav(
+                currentRoute: appState.route,
+                onSelect: (next) => appState.navigate(next),
+              ),
             ),
-          ),
-        if (appState.toastMessage != null)
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 14,
-            left: 20,
-            right: 20,
-            child: IgnorePointer(
-              child: Material(
-                color: appState.toastColor,
-                elevation: 8,
-                borderRadius: BorderRadius.circular(18),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                  child: Text(
-                    appState.toastMessage!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+          if (appState.toastMessage != null)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 14,
+              left: 20,
+              right: 20,
+              child: IgnorePointer(
+                child: Material(
+                  color: appState.toastColor,
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                    child: Text(
+                      appState.toastMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
