@@ -5,6 +5,8 @@ class SeedData {
   static const demoUserProfile = UserProfile(
     id: 'user-arjun-001',
     email: 'arjun@couplemadness.app',
+    phone: '+1 555 234 5678',
+    dob: '1998-08-14',
     username: 'arjun_sharma',
     displayName: 'Arjun Sharma',
     gender: 'male',

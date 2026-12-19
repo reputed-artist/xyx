@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
@@ -1524,15 +1525,45 @@ class _AddMomentSheetState extends State<AddMomentSheet> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            if (img.originalBytes != null)
+                            if (img.originalBytes != null ||
+                                (img.imageUrl != null && img.imageUrl!.isNotEmpty))
                               Material(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(12),
                                 child: InkWell(
-                                  onTap: () => _startEditingDraft(
-                                    img,
-                                    existingId: img.id,
-                                  ),
+                                  onTap: () async {
+                                    _DraftImage target = img;
+                                    if (target.originalBytes == null &&
+                                        target.imageUrl != null &&
+                                        target.imageUrl!.isNotEmpty) {
+                                      try {
+                                        final uri = Uri.parse(target.imageUrl!);
+                                        // If local object URL or fetchable network image, try reading or convert
+                                        // For simplicity in draft editing, if bytes are null we can fetch or allow editing via URL bytes
+                                        final res = await ui.instantiateImageCodec(
+                                          await NetworkAssetBundle(uri)
+                                              .load(target.imageUrl!)
+                                              .then((b) => b.buffer.asUint8List()),
+                                        );
+                                        final frame = await res.getNextFrame();
+                                        final bd = await frame.image.toByteData(
+                                            format: ui.ImageByteFormat.png);
+                                        final bytes = bd?.buffer.asUint8List();
+                                        if (bytes != null) {
+                                          target = target.copyWith(
+                                            originalBytes: bytes,
+                                            editedBytes: target.editedBytes ?? bytes,
+                                          );
+                                        }
+                                      } catch (_) {}
+                                    }
+                                    if (target.originalBytes != null) {
+                                      _startEditingDraft(
+                                        target,
+                                        existingId: target.id,
+                                      );
+                                    }
+                                  },
                                   borderRadius: BorderRadius.circular(12),
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +19,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   final GlobalKey _settingsKey = GlobalKey();
 
+  bool _showPreview = false;
+  Uint8List? _previewBytes;
+  String? _previewUrl;
+  bool _previewIsAvatar = false;
+
   Future<void> _pickImage(AppState appState, {required bool isAvatar}) async {
     try {
       final file = await _picker.pickImage(
@@ -32,8 +38,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         appState.updateProfile(coverBytes: bytes);
       }
+      if (!mounted) return;
       appState.showToast('Photo updated!', AppTheme.success);
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      appState.showToast('Unable to open picture selector.', AppTheme.danger);
+    }
   }
 
   InputDecoration _pinInputDecoration(String hint) {
@@ -410,9 +420,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: Column(
+      body: Stack(
         children: [
-          // Top Gradient App Bar matching ProfileScreen.tsx
+          Column(
+            children: [
+              // Top Gradient App Bar matching ProfileScreen.tsx
           Container(
             padding: EdgeInsets.only(top: topInset),
             decoration: BoxDecoration(
@@ -487,123 +499,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.only(bottom: 112),
                   children: [
                     // Hero Cover + Centered Overlapping Avatar
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        GestureDetector(
-                          onTap: () => _pickImage(appState, isAvatar: false),
-                          child: SizedBox(
+                    // Outer height 208 includes the overlapping avatar and camera
+                    // button so Flutter hit-testing delivers taps to the camera icon.
+                    SizedBox(
+                      height: 208,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
                             height: 164,
-                            width: double.infinity,
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                user.coverBytes != null
-                                    ? Image.memory(user.coverBytes!,
-                                        fit: BoxFit.cover)
-                                    : Image.network(
-                                        user.backgroundPictureUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => Container(
-                                          color:
-                                              AppTheme.primary.withOpacity(0.22),
-                                        ),
-                                      ),
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withOpacity(0.32),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        // Compact circular edit cover button (replaces bulky ElevatedButton)
-                        Positioned(
-                          right: 12,
-                          bottom: 12,
-                          child: Material(
-                            color: Colors.black.withOpacity(0.55),
-                            shape: CircleBorder(
-                              side: BorderSide(
-                                  color: Colors.white.withOpacity(0.9),
-                                  width: 1.5),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () =>
-                                  _pickImage(appState, isAvatar: false),
-                              child: const SizedBox(
-                                width: 32,
-                                height: 32,
-                                child: Icon(Icons.edit_outlined,
-                                    color: Colors.white, size: 15),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Centered Avatar
-                        Positioned(
-                          bottom: -42,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
                                 GestureDetector(
                                   onTap: () =>
-                                      _pickImage(appState, isAvatar: true),
-                                  child: Container(
-                                    width: 88,
-                                    height: 88,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Colors.white,
-                                      border: Border.all(
-                                          color: Colors.white, width: 3),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.14),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
+                                  onTap: () => setState(() {
+                                    _previewBytes = user.coverBytes;
+                                    _previewUrl = user.coverBytes == null ? user.backgroundPictureUrl : null;
+                                    _previewIsAvatar = false;
+                                    _showPreview = true;
+                                  }),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      user.coverBytes != null
+                                          ? Image.memory(user.coverBytes!,
+                                              fit: BoxFit.cover)
+                                          : Image.network(
+                                              user.backgroundPictureUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  Container(
+                                                color: AppTheme.primary
+                                                    .withOpacity(0.22),
+                                              ),
+                                            ),
+                                      DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.black.withOpacity(0.32),
+                                            ],
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                          ),
                                         ),
-                                      ],
-                                    ),
-                                    child: CircleAvatar(
-                                      radius: 41,
-                                      backgroundImage: user.avatarBytes != null
-                                          ? MemoryImage(user.avatarBytes!)
-                                          : NetworkImage(user.avatarUrl)
-                                              as ImageProvider,
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
+                                // Compact circular edit cover button (replaces bulky ElevatedButton)
                                 Positioned(
-                                  right: -2,
-                                  bottom: -2,
+                                  right: 12,
+                                  bottom: 12,
                                   child: Material(
-                                    color: Colors.black.withOpacity(0.65),
-                                    shape: const CircleBorder(
+                                    color: Colors.black.withOpacity(0.55),
+                                    shape: CircleBorder(
                                       side: BorderSide(
-                                          color: Colors.white, width: 2),
+                                          color: Colors.white.withOpacity(0.9),
+                                          width: 1.5),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: InkWell(
                                       onTap: () =>
-                                          _pickImage(appState, isAvatar: true),
+                                          _pickImage(appState, isAvatar: false),
                                       child: const SizedBox(
-                                        width: 28,
-                                        height: 28,
-                                        child: Icon(Icons.camera_alt_outlined,
-                                            color: Colors.white, size: 13),
+                                        width: 32,
+                                        height: 32,
+                                        child: Icon(Icons.edit_outlined,
+                                            color: Colors.white, size: 15),
                                       ),
                                     ),
                                   ),
@@ -611,11 +578,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                          // Centered Avatar (92x92 box contains 88x88 avatar + camera button at exact same offset)
+                          Positioned(
+                            top: 116,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: SizedBox(
+                                width: 92,
+                                height: 92,
+                                child: Stack(
+                                  children: [
+                                    Positioned(
+                                      left: 2,
+                                      top: 2,
+                                      child: GestureDetector(
+                                        onTap: () => setState(() {
+                                            _previewBytes = user.avatarBytes;
+                                            _previewUrl = user.avatarBytes == null ? user.avatarUrl : null;
+                                            _previewIsAvatar = true;
+                                            _showPreview = true;
+                                          }),
+                                        child: Container(
+                                          width: 88,
+                                          height: 88,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Colors.white,
+                                            border: Border.all(
+                                                color: Colors.white, width: 3),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black
+                                                    .withOpacity(0.14),
+                                                blurRadius: 12,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                          child: CircleAvatar(
+                                            radius: 41,
+                                            backgroundImage: user.avatarBytes !=
+                                                    null
+                                                ? MemoryImage(user.avatarBytes!)
+                                                : NetworkImage(user.avatarUrl)
+                                                    as ImageProvider,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 0,
+                                      bottom: 0,
+                                      child: Material(
+                                        color: Colors.black.withOpacity(0.65),
+                                        shape: const CircleBorder(
+                                          side: BorderSide(
+                                              color: Colors.white, width: 2),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: InkWell(
+                                          onTap: () => _pickImage(appState,
+                                              isAvatar: true),
+                                          child: const SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: Icon(
+                                                Icons.camera_alt_outlined,
+                                                color: Colors.white,
+                                                size: 13),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
-                    const SizedBox(height: 50),
+                    const SizedBox(height: 6),
 
                     // Centered Profile Bio & Badges
                     Padding(
@@ -1322,6 +1367,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+            ],
+          ),
+          if (_showPreview)
+            Positioned.fill(
+              child: Material(
+                color: Colors.black,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: InteractiveViewer(
+                        minScale: 0.8,
+                        maxScale: 4.0,
+                        child: _previewBytes != null
+                            ? Image.memory(_previewBytes!, fit: BoxFit.contain)
+                            : Image.network(
+                                _previewUrl ?? '',
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white54,
+                                  size: 48,
+                                ),
+                              ),
+                      ),
+                    ),
+                    Positioned(
+                      top: MediaQuery.of(context).padding.top + 12,
+                      right: 16,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Material(
+                            color: Colors.white.withOpacity(0.2),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: () {
+                                final isAv = _previewIsAvatar;
+                                setState(() => _showPreview = false);
+                                _pickImage(appState, isAvatar: isAv);
+                              },
+                              customBorder: const CircleBorder(),
+                              child: const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: Icon(Icons.edit_outlined, color: Colors.white, size: 20),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Material(
+                            color: Colors.white.withOpacity(0.2),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: () => setState(() => _showPreview = false),
+                              customBorder: const CircleBorder(),
+                              child: const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: Icon(Icons.close, color: Colors.white, size: 20),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

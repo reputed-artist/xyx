@@ -17,9 +17,11 @@ export type ProofStatus = 'none' | 'pending_verification' | 'verified' | 'reject
 export interface UserProfile {
   id: string;
   email: string;
+  phone?: string;
+  dob?: string;
   username: string;
   displayName: string;
-  gender: 'male' | 'female' | 'non-binary' | 'prefer-not-to-say';
+  gender: 'male' | 'female';
   avatarUrl: string;
   backgroundPictureUrl: string;
   statusLine: string;

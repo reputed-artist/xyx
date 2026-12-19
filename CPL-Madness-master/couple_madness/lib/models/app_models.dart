@@ -24,6 +24,8 @@ enum LifeGoalStatus { active, proofSubmitted, achieved }
 class UserProfile {
   final String id;
   final String email;
+  final String phone;
+  final String dob;
   final String username;
   final String displayName;
   final String gender;
@@ -37,6 +39,8 @@ class UserProfile {
   const UserProfile({
     required this.id,
     required this.email,
+    this.phone = '',
+    this.dob = '',
     required this.username,
     required this.displayName,
     required this.gender,
@@ -51,6 +55,8 @@ class UserProfile {
   UserProfile copyWith({
     String? id,
     String? email,
+    String? phone,
+    String? dob,
     String? username,
     String? displayName,
     String? gender,
@@ -64,6 +70,8 @@ class UserProfile {
     return UserProfile(
       id: id ?? this.id,
       email: email ?? this.email,
+      phone: phone ?? this.phone,
+      dob: dob ?? this.dob,
       username: username ?? this.username,
       displayName: displayName ?? this.displayName,
       gender: gender ?? this.gender,

@@ -261,29 +261,52 @@ export const PartnerConnectionScreen: React.FC = () => {
                 </button>
               </form>
 
-              {foundUser && (
-                <div className="mt-4 p-3.5 rounded-[14px] bg-[#27AE60]/[0.06] border border-[#27AE60]/30 flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-[#E8445A]/15 text-[#E8445A] font-bold text-[18px] flex items-center justify-center">
-                    S
+              {foundUser && (() => {
+                const searchedPhone = phoneInput.trim() || PARTNER_INFO.phone;
+                const existingReq = pendingRequests.find(
+                  (r) => r.phone === searchedPhone || r.name === PARTNER_INFO.connectionCardName
+                );
+                const hasRequest = !!existingReq;
+
+                return (
+                  <div className="mt-4 p-3.5 rounded-[16px] bg-[#E8F8F0] border-[1.5px] border-[#27AE60]/35 flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-[#27AE60] text-white font-bold text-[18px] flex items-center justify-center">
+                      S
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px] font-bold text-[#1A1A2E]">
+                        {PARTNER_INFO.connectionCardName}
+                      </p>
+                      <p className="text-[11.5px] text-[#6B7280]">
+                        {searchedPhone}
+                      </p>
+                    </div>
+                    {hasRequest ? (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[12px] font-semibold text-[#27AE60]">
+                          Request Sent
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => declinePendingRequest(existingReq.id)}
+                          className="px-2.5 py-1.5 rounded-full bg-[#E74C3C]/12 text-[#E74C3C] text-[11.5px] font-bold hover:bg-[#E74C3C]/20 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSendRequest}
+                        className="px-4 py-2 rounded-full bg-[#E8445A] text-white text-[12.5px] font-bold flex items-center gap-1.5 hover:bg-[#d6384d] cursor-pointer"
+                      >
+                        <Heart className="w-3.5 h-3.5" fill="currentColor" />
+                        <span>Connect</span>
+                      </button>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-bold text-[#333333]">
-                      {PARTNER_INFO.connectionCardName}
-                    </p>
-                    <p className="text-[12px] text-[#777777]">
-                      {phoneInput || PARTNER_INFO.phone}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSendRequest}
-                    className="px-3.5 py-2 rounded-full bg-[#E8445A] text-white text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Heart className="w-3.5 h-3.5" fill="currentColor" />
-                    <span>Connect</span>
-                  </button>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </section>

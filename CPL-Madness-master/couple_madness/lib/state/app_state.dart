@@ -7,13 +7,19 @@ import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 
 class AppState extends ChangeNotifier {
-  static const _authKey = 'couple_madness_is_auth_v2';
+  static const _authKey = 'couple_madness_is_auth_v3';
+  static const _profilePhoneKey = 'couple_madness_phone_v1';
+  static const _profileNameKey = 'couple_madness_name_v1';
+  static const _profileUsernameKey = 'couple_madness_username_v1';
+  static const _profileDobKey = 'couple_madness_dob_v1';
+  static const _profileGenderKey = 'couple_madness_gender_v1';
+  static const _profileStatusKey = 'couple_madness_status_v1';
   static const _pinEnabledKey = 'couple_madness_pin_enabled_v1';
   static const _pinCodeKey = 'couple_madness_pin_code_v1';
 
-  AppRoute _route = AppRoute.home;
+  AppRoute _route = AppRoute.auth;
   PlansSubTab _plansSubTab = PlansSubTab.scheduled;
-  bool _isAuthenticated = true; // Temporary login bypass enabled
+  bool _isAuthenticated = false;
 
   bool _pinEnabled = false;
   String _pinCode = '';
@@ -94,6 +100,28 @@ class AppState extends ChangeNotifier {
       _isAuthenticated = savedAuth;
       _route = savedAuth ? AppRoute.home : AppRoute.auth;
     }
+    final savedPhone = prefs.getString(_profilePhoneKey);
+    final savedName = prefs.getString(_profileNameKey);
+    final savedUsername = prefs.getString(_profileUsernameKey);
+    final savedDob = prefs.getString(_profileDobKey);
+    final savedGender = prefs.getString(_profileGenderKey);
+    final savedStatus = prefs.getString(_profileStatusKey);
+    if (savedName != null ||
+        savedUsername != null ||
+        savedPhone != null ||
+        savedDob != null ||
+        savedGender != null ||
+        savedStatus != null) {
+      _user = _user.copyWith(
+        phone: savedPhone,
+        displayName: savedName,
+        username: savedUsername,
+        dob: savedDob,
+        gender: savedGender,
+        statusLine: savedStatus,
+        bio: savedStatus,
+      );
+    }
     final enabled = prefs.getBool(_pinEnabledKey) ?? false;
     final code = prefs.getString(_pinCodeKey) ?? '';
     if (enabled && RegExp(r'^\d{4}$').hasMatch(code)) {
@@ -167,6 +195,49 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_authKey, true);
     notifyListeners();
+  }
+
+  Future<void> completePhoneAuth({
+    required String phone,
+    required String displayName,
+    required String username,
+    required String dob,
+    required String gender,
+    required String statusLine,
+    Uint8List? avatarBytes,
+  }) async {
+    final cleanUsername =
+        username.trim().replaceAll(RegExp(r'^@+'), '').toLowerCase();
+    final cleanStatus = statusLine.trim().isEmpty
+        ? '💕 Living our love story'
+        : statusLine.trim();
+    _user = _user.copyWith(
+      id: _user.id.isEmpty
+          ? 'user-${DateTime.now().millisecondsSinceEpoch}'
+          : _user.id,
+      phone: phone.trim(),
+      displayName: displayName.trim(),
+      username: cleanUsername,
+      dob: dob.trim(),
+      gender: gender,
+      statusLine: cleanStatus,
+      bio: cleanStatus,
+      avatarBytes: avatarBytes,
+    );
+    _isAuthenticated = true;
+    _route = AppRoute.home;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_authKey, true);
+    await prefs.setString(_profilePhoneKey, _user.phone);
+    await prefs.setString(_profileNameKey, _user.displayName);
+    await prefs.setString(_profileUsernameKey, _user.username);
+    await prefs.setString(_profileDobKey, _user.dob);
+    await prefs.setString(_profileGenderKey, _user.gender);
+    await prefs.setString(_profileStatusKey, _user.statusLine);
+    showToast(
+      'Welcome, ${_user.displayName.split(' ').first}! 💕',
+      AppTheme.success,
+    );
   }
 
   Future<void> bypassLogin() async {

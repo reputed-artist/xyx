@@ -67,7 +67,7 @@ interface AppContextValue {
   setPlansSubTab: (tab: PlansSubTab) => void;
   navigate: (next: AppRoute, options?: { plansTab?: PlansSubTab }) => void;
 
-  // Temporary login bypass + auth
+  // Auth & Phone OTP registration
   isAuthenticated: boolean;
   user: UserProfile;
   activeRole: PartnerRole;
@@ -78,6 +78,15 @@ interface AppContextValue {
     email: string;
     gender: UserProfile['gender'];
     statusLine: string;
+  }) => Promise<void>;
+  completePhoneAuth: (data: {
+    phone: string;
+    displayName: string;
+    username: string;
+    dob: string;
+    gender: UserProfile['gender'];
+    statusLine: string;
+    avatarUrl?: string;
   }) => Promise<void>;
   bypassLogin: () => void;
   signOut: () => void;
@@ -244,7 +253,7 @@ interface AppContextValue {
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
-const STORAGE_KEY = 'couple_madness_session_v2';
+const STORAGE_KEY = 'couple_madness_session_v3';
 const PIN_STORAGE_KEY = 'couple_madness_pin_v1';
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -252,7 +261,6 @@ const AppContext = createContext<AppContextValue | null>(null);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  // Temporary login bypass: default authenticated = true and route = 'home'
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -265,17 +273,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch {
       // ignore
     }
-    return true;
+    return false;
   });
 
   const [route, setRoute] = useState<AppRoute>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && JSON.parse(saved).isAuthenticated === false) return 'auth';
+      if (saved && JSON.parse(saved).isAuthenticated === true) return 'home';
     } catch {
       // ignore
     }
-    return 'home';
+    return 'auth';
   });
   const routeRef = useRef<AppRoute>(route);
   routeRef.current = route;
@@ -483,6 +491,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     setIsAuthenticated(true);
     setRoute('home');
+  };
+
+  const completePhoneAuth: AppContextValue['completePhoneAuth'] = async (data) => {
+    await new Promise((r) => setTimeout(r, 250));
+    const cleanUsername = data.username.trim().replace(/^@+/, '').toLowerCase();
+    const cleanStatus = data.statusLine.trim() || '💕 Living our love story';
+    const nextUser: UserProfile = {
+      ...user,
+      id: user.id || `user-${Date.now()}`,
+      phone: data.phone.trim(),
+      displayName: data.displayName.trim(),
+      username: cleanUsername,
+      dob: data.dob.trim(),
+      gender: data.gender,
+      statusLine: cleanStatus,
+      bio: cleanStatus,
+      avatarUrl: data.avatarUrl?.trim() ? data.avatarUrl : user.avatarUrl,
+    };
+    setUser(nextUser);
+    setIsAuthenticated(true);
+    setRoute('home');
+    showToast(`Welcome, ${nextUser.displayName.split(' ')[0]}! 💕`, 'success');
   };
 
   const bypassLogin = () => {
@@ -1527,6 +1557,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         activeRole,
         signIn,
         signUp,
+        completePhoneAuth,
         bypassLogin,
         signOut,
         updateProfile,
