@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -31,6 +32,7 @@ class CoupleLevelScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
     final stats = appState.coupleGameStats;
 
     return Scaffold(
@@ -44,9 +46,9 @@ class CoupleLevelScreen extends StatelessWidget {
           onPressed: () => appState.navigate(AppRoute.profile),
           tooltip: 'Back to profile',
         ),
-        title: const Text(
-          'Couple Level & Compatibility',
-          style: TextStyle(
+        title: Text(
+          l10n.coupleLevelTitle,
+          style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: AppTheme.textPrimary,
@@ -111,7 +113,7 @@ class CoupleLevelScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'COUPLE RANK',
+                                  l10n.coupleRank,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -149,7 +151,7 @@ class CoupleLevelScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Compatibility',
+                          l10n.compatibility,
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.85),
                             fontSize: 11,
@@ -453,17 +455,17 @@ class CoupleLevelScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.auto_awesome,
                           size: 16,
                           color: AppTheme.secondary,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          'Couple Rank Progression',
-                          style: TextStyle(
+                          l10n.coupleRankProgression,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.textPrimary,
@@ -555,9 +557,9 @@ class CoupleLevelScreen extends StatelessWidget {
                               color: AppTheme.primary,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              'Current',
-                              style: TextStyle(
+                            child: Text(
+                              l10n.current,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,

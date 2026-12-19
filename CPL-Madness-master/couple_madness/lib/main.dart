@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'l10n/app_localizations.dart';
 import 'models/app_models.dart';
 import 'presentation/auth_screen.dart';
 import 'presentation/chat_screen.dart';
@@ -29,9 +31,18 @@ class CoupleMadnessApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.select<AppState, Locale>((s) => s.locale);
     return MaterialApp(
       title: 'CoupleMadness',
       debugShowCheckedModeBanner: false,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: AppTheme.lightTheme,
       home: const AppShell(),
     );

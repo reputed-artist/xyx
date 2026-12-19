@@ -68,6 +68,7 @@ class _DraftImage {
   });
 
   _DraftImage copyWith({
+    Uint8List? originalBytes,
     Uint8List? editedBytes,
     double? brightness,
     double? contrast,
@@ -77,7 +78,7 @@ class _DraftImage {
   }) {
     return _DraftImage(
       id: id,
-      originalBytes: originalBytes,
+      originalBytes: originalBytes ?? this.originalBytes,
       editedBytes: editedBytes ?? this.editedBytes,
       imageUrl: imageUrl,
       brightness: brightness ?? this.brightness,

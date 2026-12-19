@@ -7,7 +7,7 @@ import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 
 class AppState extends ChangeNotifier {
-  static const _authKey = 'couple_madness_is_auth_v3';
+  static const _authKey = 'couple_madness_is_auth_v4';
   static const _profilePhoneKey = 'couple_madness_phone_v1';
   static const _profileNameKey = 'couple_madness_name_v1';
   static const _profileUsernameKey = 'couple_madness_username_v1';
@@ -16,10 +16,12 @@ class AppState extends ChangeNotifier {
   static const _profileStatusKey = 'couple_madness_status_v1';
   static const _pinEnabledKey = 'couple_madness_pin_enabled_v1';
   static const _pinCodeKey = 'couple_madness_pin_code_v1';
+  static const _localeKey = 'couple_madness_locale_v1';
 
   AppRoute _route = AppRoute.auth;
   PlansSubTab _plansSubTab = PlansSubTab.scheduled;
   bool _isAuthenticated = false;
+  Locale _locale = const Locale('en');
 
   bool _pinEnabled = false;
   String _pinCode = '';
@@ -63,6 +65,7 @@ class AppState extends ChangeNotifier {
   AppRoute get route => _route;
   PlansSubTab get plansSubTab => _plansSubTab;
   bool get isAuthenticated => _isAuthenticated;
+  Locale get locale => _locale;
   PartnerRole get activeRole =>
       _user.gender == 'female' ? PartnerRole.female : PartnerRole.male;
   bool get pinEnabled => _pinEnabled;
@@ -129,7 +132,23 @@ class AppState extends ChangeNotifier {
       _pinCode = code;
       _isAppLocked = true;
     }
+    final savedLocale = prefs.getString(_localeKey);
+    if (savedLocale != null && savedLocale.isNotEmpty) {
+      _locale = Locale(savedLocale);
+    }
     notifyListeners();
+  }
+
+  Future<void> setLocale(Locale nextLocale, {String? toastText}) async {
+    if (_locale.languageCode == nextLocale.languageCode) return;
+    _locale = Locale(nextLocale.languageCode);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_localeKey, nextLocale.languageCode);
+    if (toastText != null && toastText.isNotEmpty) {
+      showToast(toastText, AppTheme.success);
+    } else {
+      notifyListeners();
+    }
   }
 
   void showToast(String text, [Color color = const Color(0xFFE8445A)]) {

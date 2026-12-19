@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 class PinLockScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _PinLockScreenState extends State<PinLockScreen> {
         if (!ok) {
           setState(() {
             _pin = '';
-            _error = 'Incorrect 4-digit PIN. Please try again.';
+            _error = context.l10n.incorrectPin;
           });
         }
       });
@@ -113,18 +114,18 @@ class _PinLockScreenState extends State<PinLockScreen> {
                       child: const Icon(Icons.lock, color: Colors.white, size: 30),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'CoupleMadness Locked',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.appLocked,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Enter your 4-digit PIN to unlock',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.enterPinToUnlock,
+                      style: const TextStyle(
                         fontSize: 13,
                         color: AppTheme.textSecondary,
                       ),
@@ -195,10 +196,10 @@ class _PinLockScreenState extends State<PinLockScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'PIN lock can be changed or turned off in Profile → Settings.',
+                    Text(
+                      context.l10n.pinLockHint,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                      style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
                     ),
                   ],
                 ),

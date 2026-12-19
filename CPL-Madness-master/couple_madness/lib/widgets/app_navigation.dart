@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 
@@ -49,7 +50,7 @@ class AppBottomNav extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _NavItem(
-                        label: 'Home',
+                        label: context.l10n.navHome,
                         icon: Icons.home_outlined,
                         activeIcon: Icons.home_rounded,
                         isActive: currentRoute == AppRoute.home ||
@@ -60,7 +61,7 @@ class AppBottomNav extends StatelessWidget {
                     ),
                     Expanded(
                       child: _NavItem(
-                        label: 'Connect',
+                        label: context.l10n.navConnect,
                         icon: Icons.favorite_outline_rounded,
                         activeIcon: Icons.favorite_rounded,
                         isActive: currentRoute == AppRoute.connect,
@@ -69,7 +70,7 @@ class AppBottomNav extends StatelessWidget {
                     ),
                     Expanded(
                       child: _NavItem(
-                        label: 'Chat',
+                        label: context.l10n.navChat,
                         icon: Icons.chat_bubble_outline_rounded,
                         activeIcon: Icons.chat_bubble_rounded,
                         isActive: currentRoute == AppRoute.chat,
@@ -78,7 +79,7 @@ class AppBottomNav extends StatelessWidget {
                     ),
                     Expanded(
                       child: _NavItem(
-                        label: 'Profile',
+                        label: context.l10n.navProfile,
                         icon: Icons.person_outline_rounded,
                         activeIcon: Icons.person_rounded,
                         isActive: currentRoute == AppRoute.profile,

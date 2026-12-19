@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -110,7 +111,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => Dialog(
+        builder: (ctx, setLocal) {
+          final l10n = ctx.l10n;
+          return Dialog(
           backgroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -166,9 +169,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Day',
-                              style: TextStyle(
+                            Text(
+                              l10n.day,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.textSecondary,
@@ -200,9 +203,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Time',
-                              style: TextStyle(
+                            Text(
+                              l10n.time,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.textSecondary,
@@ -255,12 +258,12 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                         appState.setPlansSubTab(PlansSubTab.requests);
                       },
                       borderRadius: BorderRadius.circular(14),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         child: Center(
                           child: Text(
-                            'Request',
-                            style: TextStyle(
+                            l10n.requestButton,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
@@ -274,7 +277,8 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
               ),
             ),
           ),
-        ),
+        );
+      },
       ),
     );
     noteCtrl.dispose();
@@ -370,101 +374,108 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
     await showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        return Dialog(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
-                    ),
-                    _modalCloseButton(ctx),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: ctrl,
-                  maxLines: 2,
-                  style: const TextStyle(fontSize: 13.5),
-                  decoration: _modalInputDecoration(
-                      'Share reason (e.g. Busy at work, let us do Sunday)'),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: const Color(0xFFF5F5F5),
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          onTap: () => Navigator.of(ctx).pop(),
+                      _modalCloseButton(ctx),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: ctrl,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 13.5),
+                    decoration: _modalInputDecoration(
+                        'Share reason (e.g. Busy at work, let us do Sunday)'),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          color: const Color(0xFFF5F5F5),
                           borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Center(
-                              child: Text(
-                                'Cancel',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textSecondary,
+                          child: InkWell(
+                            onTap: () => Navigator.of(ctx).pop(),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Text(
+                                  l10n.cancel,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: AppTheme.danger,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          onTap: () {
-                            onConfirm(ctrl.text);
-                            Navigator.of(ctx).pop();
-                          },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Material(
+                          color: AppTheme.danger,
                           borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Center(
-                              child: Text(
-                                'Decline',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                          child: InkWell(
+                            onTap: () {
+                              onConfirm(ctrl.text);
+                              Navigator.of(ctx).pop();
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: Text(
+                                  l10n.decline,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     ctrl.dispose();
   }
@@ -484,7 +495,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
       builder: (_) => StatefulBuilder(
-        builder: (ctx, setLocal) => Dialog(
+        builder: (ctx, setLocal) {
+          final l10n = ctx.l10n;
+          return Dialog(
           backgroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -535,7 +548,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     _ActionSheetRow(
                       icon: Icons.camera_alt_outlined,
                       color: AppTheme.primary,
-                      title: 'Mark done & upload proof',
+                      title: l10n.markDoneUploadProof,
                       subtitle: 'Post proof moment for partner check',
                       onTap: () {
                         Navigator.of(ctx).pop();
@@ -553,7 +566,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     _ActionSheetRow(
                       icon: Icons.check_circle_outline_rounded,
                       color: AppTheme.success,
-                      title: 'Mark as done',
+                      title: l10n.markAsDone,
                       subtitle: 'Complete this activity',
                       onTap: () {
                         appState.markPlanDone(plan.id);
@@ -564,7 +577,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     _ActionSheetRow(
                       icon: Icons.access_time_rounded,
                       color: AppTheme.info,
-                      title: 'Reschedule',
+                      title: l10n.reschedule,
                       subtitle: 'Pick a new date & time',
                       onTap: () => setLocal(() {
                         showReschedule = !showReschedule;
@@ -627,12 +640,13 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                   Navigator.of(ctx).pop();
                                 },
                                 borderRadius: BorderRadius.circular(12),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 10),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
                                   child: Center(
                                     child: Text(
-                                      'Save New Time',
-                                      style: TextStyle(
+                                      l10n.saveNewTime,
+                                      style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -649,7 +663,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     _ActionSheetRow(
                       icon: Icons.chat_bubble_outline_rounded,
                       color: const Color(0xFFE67E22),
-                      title: 'Give a reason',
+                      title: l10n.giveReason,
                       subtitle: 'Tell your partner why',
                       onTap: () => setLocal(() {
                         showReason = !showReason;
@@ -697,7 +711,8 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
               ),
             ),
           ),
-        ),
+        );
+      },
       ),
     );
     reasonCtrl.dispose();
@@ -1367,6 +1382,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
     final scheduledPlans = appState.plans.where((p) => !p.isRequest).toList();
     final acceptedChallenges = appState.challenges
         .where((c) =>
@@ -1383,10 +1399,10 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
         .length;
 
     final headerTitle = appState.plansSubTab == PlansSubTab.challenges
-        ? 'Challenges'
+        ? l10n.challenges
         : appState.plansSubTab == PlansSubTab.goals
-            ? 'Life Goals'
-            : "Today's Plans";
+            ? l10n.lifeGoals
+            : l10n.todaysPlans;
 
     final topInset = MediaQuery.of(context).padding.top;
 
@@ -1474,14 +1490,14 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                       child: Row(
                         children: [
                           _SubTabButton(
-                            label: 'Scheduled',
+                            label: l10n.scheduled,
                             active:
                                 appState.plansSubTab == PlansSubTab.scheduled,
                             onTap: () =>
                                 appState.setPlansSubTab(PlansSubTab.scheduled),
                           ),
                           _SubTabButton(
-                            label: 'Requests',
+                            label: l10n.requests,
                             badgeCount: pendingReqCount,
                             active:
                                 appState.plansSubTab == PlansSubTab.requests,
@@ -1489,20 +1505,20 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                 appState.setPlansSubTab(PlansSubTab.requests),
                           ),
                           _SubTabButton(
-                            label: 'Challenges',
+                            label: l10n.challenges,
                             active:
                                 appState.plansSubTab == PlansSubTab.challenges,
                             onTap: () =>
                                 appState.setPlansSubTab(PlansSubTab.challenges),
                           ),
                           _SubTabButton(
-                            label: 'Life Goals',
+                            label: l10n.lifeGoals,
                             active: appState.plansSubTab == PlansSubTab.goals,
                             onTap: () =>
                                 appState.setPlansSubTab(PlansSubTab.goals),
                           ),
                           _SubTabButton(
-                            label: 'Suggestions',
+                            label: l10n.suggestions,
                             active:
                                 appState.plansSubTab == PlansSubTab.suggestions,
                             onTap: () => appState
@@ -1514,18 +1530,18 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                               child: InkWell(
                                 onTap: appState.shuffleSuggestions,
                                 borderRadius: BorderRadius.circular(12),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 8),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.refresh_rounded,
+                                      const Icon(Icons.refresh_rounded,
                                           size: 14, color: AppTheme.primary),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Refresh',
-                                        style: TextStyle(
+                                        l10n.refresh,
+                                        style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: AppTheme.primary,
@@ -1661,8 +1677,8 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                           _CompactPillButton(
                                             icon: Icons.visibility_outlined,
                                             label: isVerifier
-                                                ? 'Verify Proof'
-                                                : 'Check Proof',
+                                                ? l10n.verifyProof
+                                                : l10n.checkProof,
                                             bg: isVerifier
                                                 ? AppTheme.success
                                                 : AppTheme.secondary
@@ -1688,7 +1704,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                             ProofStatus.verified)
                                           _CompactPillButton(
                                             icon: Icons.camera_alt_outlined,
-                                            label: 'Submit Proof',
+                                            label: l10n.submitProof,
                                             bg: AppTheme.primary
                                                 .withOpacity(0.09),
                                             fg: AppTheme.primary,
@@ -1711,16 +1727,17 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                         );
                       }),
                       if (acceptedChallenges.isNotEmpty) ...[
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6, bottom: 8, left: 2),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                              top: 6, bottom: 8, left: 2),
                           child: Row(
                             children: [
-                              Icon(Icons.local_fire_department_rounded,
+                              const Icon(Icons.local_fire_department_rounded,
                                   size: 16, color: AppTheme.secondary),
-                              SizedBox(width: 6),
+                              const SizedBox(width: 6),
                               Text(
-                                'Accepted Challenges in Schedule',
-                                style: TextStyle(
+                                l10n.acceptedChallengesInSchedule,
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: AppTheme.secondary,
@@ -1891,8 +1908,8 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                             _CompactPillButton(
                                               icon: Icons.visibility_outlined,
                                               label: isVerifier
-                                                  ? 'Verify Proof'
-                                                  : 'Check Proof',
+                                                  ? l10n.verifyProof
+                                                  : l10n.checkProof,
                                               bg: isVerifier
                                                   ? AppTheme.success
                                                   : AppTheme.secondary
@@ -1920,7 +1937,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                               ProofStatus.verified)
                                             _CompactPillButton(
                                               icon: Icons.camera_alt_outlined,
-                                              label: 'Submit Proof',
+                                              label: l10n.submitProof,
                                               bg: AppTheme.secondary
                                                   .withOpacity(0.10),
                                               fg: AppTheme.secondary,
@@ -1949,10 +1966,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     // REQUESTS TAB
                     else if (appState.plansSubTab == PlansSubTab.requests) ...[
                       _SectionHeaderCard(
-                        title: 'Request a Plan Schedule',
-                        subtitle:
-                            'Send a date/activity request for your partner to accept or reject with a reason.',
-                        buttonLabel: '+ Request',
+                        title: l10n.requestPlanTitle,
+                        subtitle: l10n.requestPlanSubtitle,
+                        buttonLabel: '+ ${l10n.requestButton}',
                         buttonColor: AppTheme.primary,
                         onPressed: () =>
                             _openNewPlanRequestDialog(context, appState),
@@ -2055,7 +2071,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                     Expanded(
                                       child: _FullPillAction(
                                         icon: Icons.check_circle_outline_rounded,
-                                        label: 'Accept Plan',
+                                        label: l10n.acceptPlan,
                                         bg: AppTheme.success,
                                         fg: Colors.white,
                                         onTap: () => appState
@@ -2066,7 +2082,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                     Expanded(
                                       child: _FullPillAction(
                                         icon: Icons.cancel_outlined,
-                                        label: 'Reject with Reason',
+                                        label: l10n.rejectWithReason,
                                         bg: AppTheme.danger.withOpacity(0.10),
                                         fg: AppTheme.danger,
                                         onTap: () => _openDeclineDialog(
@@ -2101,10 +2117,9 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                     else if (appState.plansSubTab ==
                         PlansSubTab.challenges) ...[
                       _SectionHeaderCard(
-                        title: 'Couple Challenges',
-                        subtitle:
-                            'Challenge each other, schedule a time, accept/reject with reason, & prove completion.',
-                        buttonLabel: '+ Challenge',
+                        title: l10n.coupleChallenges,
+                        subtitle: l10n.coupleChallengesSubtitle,
+                        buttonLabel: '+ ${l10n.challengeButton}',
                         buttonColor: AppTheme.secondary,
                         onPressed: () =>
                             _openChallengeDialog(context, appState),
@@ -2261,7 +2276,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: _FullPillAction(
-                                        label: 'Reject with Reason',
+                                        label: l10n.rejectWithReason,
                                         bg: AppTheme.danger.withOpacity(0.10),
                                         fg: AppTheme.danger,
                                         onTap: () => _openDeclineDialog(
@@ -2302,7 +2317,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                       const SizedBox(width: 8),
                                       _CompactPillButton(
                                         icon: Icons.camera_alt_outlined,
-                                        label: 'Submit Proof',
+                                        label: l10n.submitProof,
                                         bg: AppTheme.primary,
                                         fg: Colors.white,
                                         onTap: () => _openProofUpload(
@@ -2351,7 +2366,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                       const SizedBox(width: 8),
                                       _CompactPillButton(
                                         icon: Icons.visibility_outlined,
-                                        label: 'Check Proof',
+                                        label: l10n.checkProof,
                                         bg: AppTheme.secondary.withOpacity(0.10),
                                         fg: AppTheme.secondary,
                                         onTap: () => _openProofCheck(
@@ -2420,15 +2435,15 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.refresh_rounded,
+                                  const Icon(Icons.refresh_rounded,
                                       size: 14, color: AppTheme.primary),
-                                  SizedBox(width: 5),
+                                  const SizedBox(width: 5),
                                   Text(
-                                    'Refresh',
-                                    style: TextStyle(
+                                    l10n.refresh,
+                                    style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: AppTheme.primary,
@@ -2777,7 +2792,7 @@ class _TodaysPlansScreenState extends State<TodaysPlansScreen> {
                                             const SizedBox(width: 8),
                                             _CompactPillButton(
                                               icon: Icons.visibility_outlined,
-                                              label: 'Check Proof',
+                                              label: l10n.checkProof,
                                               bg: AppTheme.success
                                                   .withOpacity(0.12),
                                               fg: AppTheme.success,

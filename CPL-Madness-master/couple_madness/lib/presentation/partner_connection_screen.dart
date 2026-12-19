@@ -3,6 +3,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/seed_data.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -73,7 +74,7 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
         phone: entered.isEmpty ? SeedData.partnerPhone : entered,
         imageUrl:
             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-        sentTime: 'Just now',
+        sentTime: context.l10n.justNow,
         message: 'Sent a connection invite 💌',
       ),
     );
@@ -84,51 +85,57 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
   void _showDisconnectDialog(BuildContext context, AppState appState) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.heart_broken, color: AppTheme.danger, size: 22),
-            SizedBox(width: 8),
-            Text(
-              'Disconnect?',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        content: Text(
-          'This will remove your connection with ${SeedData.connectionCardName}. Your shared timeline will no longer be accessible.',
-          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF777777)),
-            ),
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        return AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.heart_broken, color: AppTheme.danger, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                l10n.disconnectTitle,
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              appState.disconnectPartner();
-            },
-            child: const Text(
-              'Disconnect',
-              style: TextStyle(
-                color: AppTheme.danger,
-                fontWeight: FontWeight.w700,
+          content: Text(
+            l10n.disconnectBody(SeedData.connectionCardName),
+            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                l10n.cancel,
+                style: const TextStyle(color: Color(0xFF777777)),
               ),
             ),
-          ),
-        ],
-      ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                appState.disconnectPartner();
+              },
+              child: Text(
+                l10n.disconnect,
+                style: const TextStyle(
+                  color: AppTheme.danger,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
     final diff = _now.isAfter(appState.connectedSinceDate)
         ? _now.difference(appState.connectedSinceDate)
         : Duration.zero;
@@ -140,26 +147,26 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
         ? appState.user.displayName.substring(0, 1).toUpperCase()
         : 'Y';
 
-    const steps = [
+    final steps = [
       (
         icon: Icons.search,
-        title: 'Search',
-        desc: "Enter your partner's phone number",
+        title: l10n.stepSearch,
+        desc: l10n.stepSearchDesc,
       ),
       (
         icon: Icons.send,
-        title: 'Invite',
-        desc: 'Send a connection request',
+        title: l10n.stepInvite,
+        desc: l10n.stepInviteDesc,
       ),
       (
         icon: Icons.check_circle_outline,
-        title: 'Connect',
-        desc: "Partner accepts → you're linked!",
+        title: l10n.stepConnect,
+        desc: l10n.stepConnectDesc,
       ),
       (
         icon: Icons.favorite_border,
-        title: 'Share',
-        desc: 'Share timeline & heart pings',
+        title: l10n.stepShare,
+        desc: l10n.stepShareDesc,
       ),
     ];
 
@@ -198,9 +205,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                       onPressed: () => appState.navigate(AppRoute.home),
                     ),
-                    const Text(
-                      'Partner Connection',
-                      style: TextStyle(
+                    Text(
+                      l10n.partnerConnection,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -237,9 +244,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Your Connection',
-                      style: TextStyle(
+                    Text(
+                      l10n.yourConnection,
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
@@ -300,9 +307,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  const Text(
-                                    'You',
-                                    style: TextStyle(
+                                  Text(
+                                    l10n.you,
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF333333),
@@ -399,13 +406,13 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                         const SizedBox(height: 16),
 
                         // Status Badge + Connected Since + Live Timer Box
-                        const StatusBadge(
+                        StatusBadge(
                           status: BadgeStatus.active,
-                          label: 'Active',
+                          label: l10n.active,
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Connected since ${appState.connectedSinceLabel}',
+                          l10n.connectedSince(appState.connectedSinceLabel),
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF777777),
@@ -473,11 +480,11 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                           child: IntrinsicHeight(
                             child: Row(
                               children: [
-                                const _StatColumn(
+                                _StatColumn(
                                   icon: Icons.favorite,
-                                  iconColor: Color(0xFFE91E63),
+                                  iconColor: const Color(0xFFE91E63),
                                   value: '${SeedData.totalHeartPings}',
-                                  label: 'Total Pings',
+                                  label: l10n.totalPings,
                                   showDivider: false,
                                 ),
                                 _StatColumn(
@@ -485,14 +492,14 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                   iconColor: AppTheme.secondary,
                                   value:
                                       '${appState.coupleGameStats.activitiesCompleted}',
-                                  label: 'Activities',
+                                  label: l10n.activities,
                                   showDivider: true,
                                 ),
                                 _StatColumn(
                                   icon: Icons.calendar_today,
                                   iconColor: AppTheme.primary,
                                   value: '$days',
-                                  label: 'Days Together',
+                                  label: l10n.daysTogether,
                                   showDivider: true,
                                 ),
                               ],
@@ -512,21 +519,22 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                   onTap: () =>
                                       appState.navigate(AppRoute.chat),
                                   borderRadius: BorderRadius.circular(30),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 11),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 11),
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.chat_bubble_outline_rounded,
                                           size: 16,
                                           color: AppTheme.primary,
                                         ),
-                                        SizedBox(width: 6),
+                                        const SizedBox(width: 6),
                                         Text(
-                                          'Message',
-                                          style: TextStyle(
+                                          l10n.message,
+                                          style: const TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
                                             color: AppTheme.primary,
@@ -547,21 +555,22 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                   onTap: () =>
                                       _showDisconnectDialog(context, appState),
                                   borderRadius: BorderRadius.circular(30),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 11),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 11),
                                     child: Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.heart_broken_outlined,
                                           size: 16,
                                           color: AppTheme.danger,
                                         ),
-                                        SizedBox(width: 6),
+                                        const SizedBox(width: 6),
                                         Text(
-                                          'Disconnect',
-                                          style: TextStyle(
+                                          l10n.disconnect,
+                                          style: const TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
                                             color: AppTheme.danger,
@@ -619,21 +628,21 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Find Your Partner',
-                                    style: TextStyle(
+                                    l10n.findYourPartner,
+                                    style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF333333),
                                     ),
                                   ),
                                   Text(
-                                    'Enter their phone number to connect',
-                                    style: TextStyle(
+                                    l10n.enterPhoneToConnect,
+                                    style: const TextStyle(
                                       fontSize: 12,
                                       color: Color(0xFF777777),
                                     ),
@@ -711,8 +720,8 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                               icon: const Icon(Icons.search, size: 18),
                               label: Text(
                                 _isSearching
-                                    ? 'Searching...'
-                                    : 'Search Partner',
+                                    ? l10n.searching
+                                    : l10n.searchPartner,
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -797,9 +806,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Text(
-                                          'Request Sent',
-                                          style: TextStyle(
+                                        Text(
+                                          l10n.requestSent,
+                                          style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: AppTheme.success,
@@ -816,9 +825,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                               color: AppTheme.danger.withOpacity(0.12),
                                               borderRadius: BorderRadius.circular(16),
                                             ),
-                                            child: const Text(
-                                              'Cancel',
-                                              style: TextStyle(
+                                            child: Text(
+                                              l10n.cancel,
+                                              style: const TextStyle(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
                                                 color: AppTheme.danger,
@@ -841,14 +850,14 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                           borderRadius: BorderRadius.circular(20),
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.favorite, size: 14),
-                                          SizedBox(width: 5),
+                                          const Icon(Icons.favorite, size: 14),
+                                          const SizedBox(width: 5),
                                           Text(
-                                            'Connect',
-                                            style: TextStyle(
+                                            l10n.connect,
+                                            style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -886,9 +895,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Pending Requests',
-                        style: TextStyle(
+                      Text(
+                        l10n.pendingRequests,
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary,
@@ -1026,14 +1035,14 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                   onTap: () =>
                                       appState.declinePendingRequest(req.id),
                                   borderRadius: BorderRadius.circular(12),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
                                       vertical: 8,
                                     ),
                                     child: Text(
-                                      'Decline',
-                                      style: TextStyle(
+                                      l10n.decline,
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: AppTheme.danger,
@@ -1050,20 +1059,20 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                                   onTap: () =>
                                       appState.acceptPendingRequest(req.id),
                                   borderRadius: BorderRadius.circular(12),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
                                       vertical: 8,
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.favorite,
+                                        const Icon(Icons.favorite,
                                             size: 14, color: Colors.white),
-                                        SizedBox(width: 5),
+                                        const SizedBox(width: 5),
                                         Text(
-                                          'Accept',
-                                          style: TextStyle(
+                                          l10n.accept,
+                                          style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: Colors.white,
@@ -1102,9 +1111,9 @@ class _PartnerConnectionScreenState extends State<PartnerConnectionScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'How it works',
-                        style: TextStyle(
+                      Text(
+                        l10n.howItWorks,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF333333),

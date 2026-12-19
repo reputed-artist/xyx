@@ -7,6 +7,7 @@ import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/seed_data.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -609,6 +610,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
     String lastDateKey = '';
 
     final timelineWidgets = <Widget>[];
@@ -774,9 +776,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                   color: Colors.white,
                                 ),
                               ),
-                              const Text(
-                                'Active now',
-                                style: TextStyle(
+                              Text(
+                                l10n.activeNow,
+                                style: const TextStyle(
                                   fontSize: 11.5,
                                   color: Colors.white70,
                                   fontWeight: FontWeight.w500,
@@ -865,9 +867,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Share Attachment',
-                                    style: TextStyle(
+                                  Text(
+                                    l10n.shareAttachment,
+                                    style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.textPrimary,
@@ -894,7 +896,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Expanded(
                                     child: Center(
                                       child: _AttachOption(
-                                        label: 'Camera',
+                                        label: l10n.camera,
                                         icon: Icons.camera_alt_outlined,
                                         color: AppTheme.primary,
                                         onTap: () {
@@ -908,7 +910,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Expanded(
                                     child: Center(
                                       child: _AttachOption(
-                                        label: 'Gallery',
+                                        label: l10n.gallery,
                                         icon: Icons.image_outlined,
                                         color: AppTheme.secondary,
                                         onTap: () {
@@ -922,7 +924,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Expanded(
                                     child: Center(
                                       child: _AttachOption(
-                                        label: 'Document',
+                                        label: l10n.document,
                                         icon: Icons.description_outlined,
                                         color: const Color(0xFF5F6CE2),
                                         onTap: () {
@@ -936,7 +938,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Expanded(
                                     child: Center(
                                       child: _AttachOption(
-                                        label: 'Audio',
+                                        label: l10n.audio,
                                         icon: Icons.audiotrack_outlined,
                                         color: AppTheme.warning,
                                         onTap: () {
@@ -955,7 +957,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   Expanded(
                                     child: Center(
                                       child: _AttachOption(
-                                        label: 'Contact',
+                                        label: l10n.contact,
                                         icon: Icons.person_outline_rounded,
                                         color: AppTheme.success,
                                         onTap: () {
@@ -1015,7 +1017,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 color: AppTheme.primary, size: 14),
                             const SizedBox(width: 8),
                             Text(
-                              'Recording ${_formatDuration(_recordingSec)}',
+                              '${l10n.recording} ${_formatDuration(_recordingSec)}',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -1040,7 +1042,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                               ),
-                              child: const Text('Send'),
+                              child: Text(l10n.send),
                             ),
                           ],
                         ),
@@ -1076,7 +1078,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               onSubmitted: (_) => _send(),
                               style: const TextStyle(fontSize: 14),
                               decoration: InputDecoration(
-                                hintText: 'Type a message...',
+                                hintText: l10n.typeMessageHint,
                                 hintStyle: const TextStyle(
                                   fontSize: 13.5,
                                   color: AppTheme.textMuted,

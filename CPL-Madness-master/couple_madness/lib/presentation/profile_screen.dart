@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../data/seed_data.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_picker_dialog.dart';
 import '../widgets/status_badge.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -39,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         appState.updateProfile(coverBytes: bytes);
       }
       if (!mounted) return;
-      appState.showToast('Photo updated!', AppTheme.success);
+      appState.showToast(context.l10n.photoUpdated, AppTheme.success);
     } catch (_) {
       if (!mounted) return;
       appState.showToast('Unable to open picture selector.', AppTheme.danger);
@@ -98,10 +100,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Text(
                         mode == 'enable'
-                            ? 'Set 4-Digit App PIN'
+                            ? context.l10n.setPinTitle
                             : mode == 'change'
-                                ? 'Change 4-Digit PIN'
-                                : 'Disable App PIN Lock',
+                                ? context.l10n.changePinTitle
+                                : context.l10n.disablePinTitle,
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -177,12 +179,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: InkWell(
                             onTap: () => Navigator.of(ctx).pop(),
                             borderRadius: BorderRadius.circular(12),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Center(
                                 child: Text(
-                                  'Cancel',
-                                  style: TextStyle(
+                                  context.l10n.cancel,
+                                  style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                     color: AppTheme.textSecondary,
@@ -247,7 +249,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Center(
                                 child: Text(
-                                  mode == 'disable' ? 'Disable PIN' : 'Save PIN',
+                                  mode == 'disable'
+                                      ? context.l10n.disablePin
+                                      : context.l10n.savePin,
                                   style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
@@ -298,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isDelete ? 'Delete Account?' : 'Sign Out',
+                      isDelete ? context.l10n.deleteAccount : context.l10n.signOut,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -324,8 +328,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 10),
                 Text(
                   isDelete
-                      ? 'This will permanently delete your account and all shared moments. This cannot be undone.'
-                      : 'Are you sure you want to sign out? Your data will remain safe.',
+                      ? context.l10n.deleteAccountConfirm
+                      : context.l10n.signOutConfirm,
                   style: const TextStyle(
                     fontSize: 13.5,
                     color: AppTheme.textSecondary,
@@ -342,12 +346,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: InkWell(
                           onTap: () => Navigator.of(ctx).pop(),
                           borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Center(
                               child: Text(
-                                'Cancel',
-                                style: TextStyle(
+                                context.l10n.cancel,
+                                style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: AppTheme.textSecondary,
@@ -373,7 +377,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Center(
                               child: Text(
-                                isDelete ? 'Delete' : 'Sign Out',
+                                isDelete
+                                    ? context.l10n.delete
+                                    : context.l10n.signOut,
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -411,6 +417,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
+    final currentLang = AppLocalizations.optionFor(appState.locale.languageCode);
     final user = appState.user;
     final stats = appState.coupleGameStats;
     final daysTogether = appState.isPartnerConnected
@@ -451,9 +459,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'My Profile',
-                          style: TextStyle(
+                        Text(
+                          l10n.myProfile,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -514,7 +522,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fit: StackFit.expand,
                               children: [
                                 GestureDetector(
-                                  onTap: () =>
                                   onTap: () => setState(() {
                                     _previewBytes = user.coverBytes;
                                     _previewUrl = user.coverBytes == null ? user.backgroundPictureUrl : null;
@@ -721,8 +728,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Flexible(
                                   child: Text(
                                     appState.isPartnerConnected
-                                        ? '$daysTogether Days Together · Since ${appState.connectedSinceLabel}'
-                                        : 'Not Connected Yet',
+                                        ? l10n.daysTogetherSince(daysTogether, appState.connectedSinceLabel)
+                                        : l10n.notConnectedYet,
                                     style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
@@ -815,7 +822,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     icon: Icons.photo_outlined,
                                     iconColor: AppTheme.primary,
                                     value: '${appState.moments.length}',
-                                    label: 'Moments Shared',
+                                    label: l10n.momentsShared,
                                   ),
                                 ),
                                 Expanded(
@@ -823,7 +830,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     icon: Icons.favorite_rounded,
                                     iconColor: AppTheme.secondary,
                                     value: '${appState.totalHeartPulses}',
-                                    label: 'Heart Pulses',
+                                    label: l10n.heartPulses,
                                   ),
                                 ),
                                 Expanded(
@@ -831,7 +838,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     icon: Icons.calendar_today_rounded,
                                     iconColor: AppTheme.success,
                                     value: '${appState.plans.length}',
-                                    label: 'Plans Made',
+                                    label: l10n.plansMade,
                                   ),
                                 ),
                               ],
@@ -839,9 +846,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
 
                           const SizedBox(height: 18),
-                          const Text(
-                            'Partner',
-                            style: TextStyle(
+                          Text(
+                            l10n.partnerSection,
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.textPrimary,
@@ -915,8 +922,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const SizedBox(height: 2),
                                       Text(
                                         appState.isPartnerConnected
-                                            ? 'Connected since ${appState.connectedSinceLabel}'
-                                            : 'Disconnected',
+                                            ? l10n.connectedSince(appState.connectedSinceLabel)
+                                            : l10n.disconnected,
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: AppTheme.textSecondary,
@@ -937,9 +944,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           AppTheme.primary.withOpacity(0.10),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: const Text(
-                                      'Manage',
-                                      style: TextStyle(
+                                    child: Text(
+                                      l10n.manage,
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: AppTheme.primary,
@@ -958,9 +965,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'App Suggests',
-                                style: TextStyle(
+                              Text(
+                                l10n.appSuggests,
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -973,13 +980,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       horizontal: 8, vertical: 4),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.refresh_rounded,
+                                    children: [
+                                      const Icon(Icons.refresh_rounded,
                                           size: 15, color: AppTheme.primary),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Refresh',
-                                        style: TextStyle(
+                                        l10n.refresh,
+                                        style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
                                           color: AppTheme.primary,
@@ -1099,7 +1106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 20),
                           // Settings
                           Text(
-                            'Settings',
+                            l10n.settings,
                             key: _settingsKey,
                             style: const TextStyle(
                               fontSize: 15,
@@ -1109,12 +1116,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           const SizedBox(height: 12),
 
-                          // Notifications Section
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                          // Language Section
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
                             child: Text(
-                              'NOTIFICATIONS',
-                              style: TextStyle(
+                              l10n.languageSection,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ),
+                          _SettingsCard(
+                            children: [
+                              InkWell(
+                                onTap: () => showLanguagePickerDialog(context),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 13),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.secondary
+                                              .withOpacity(0.10),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Icon(
+                                          Icons.language_rounded,
+                                          color: AppTheme.secondary,
+                                          size: 18,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          l10n.appLanguage,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                            color: AppTheme.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.primary
+                                              .withOpacity(0.08),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          currentLang.nativeName,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppTheme.primary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Icon(Icons.chevron_right_rounded,
+                                          size: 18, color: Color(0xFF9CA3AF)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Notifications Section
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              l10n.notificationsSection,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.8,
@@ -1127,8 +1212,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _SettingsToggleRow(
                                 icon: Icons.favorite,
                                 iconColor: AppTheme.primary,
-                                title: 'Heart pulse alerts',
-                                subtitle: 'When your partner sends a heart',
+                                title: l10n.heartPulseAlerts,
+                                subtitle: l10n.heartPulseAlertsSub,
                                 value: appState.heartNotifs,
                                 onChanged: (v) =>
                                     appState.updateSettings(heartNotifs: v),
@@ -1136,8 +1221,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _SettingsToggleRow(
                                 icon: Icons.calendar_today_outlined,
                                 iconColor: AppTheme.success,
-                                title: 'Activity reminders',
-                                subtitle: '30 min before a planned activity',
+                                title: l10n.activityReminders,
+                                subtitle: l10n.activityRemindersSub,
                                 value: appState.activityNotifs,
                                 onChanged: (v) =>
                                     appState.updateSettings(activityNotifs: v),
@@ -1145,8 +1230,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _SettingsToggleRow(
                                 icon: Icons.camera_alt_outlined,
                                 iconColor: AppTheme.secondary,
-                                title: 'New moment posted',
-                                subtitle: 'When partner adds to timeline',
+                                title: l10n.newMomentPosted,
+                                subtitle: l10n.newMomentPostedSub,
                                 value: appState.momentNotifs,
                                 onChanged: (v) =>
                                     appState.updateSettings(momentNotifs: v),
@@ -1154,9 +1239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _SettingsToggleRow(
                                 icon: Icons.cake_outlined,
                                 iconColor: AppTheme.warning,
-                                title: 'Birthday reminder',
-                                subtitle:
-                                    'Get reminded for your partner\'s birthday',
+                                title: l10n.birthdayReminder,
+                                subtitle: l10n.birthdayReminderSub,
                                 value: appState.birthdayNotifs,
                                 onChanged: (v) =>
                                     appState.updateSettings(birthdayNotifs: v),
@@ -1164,9 +1248,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               _SettingsToggleRow(
                                 icon: Icons.notifications_active_outlined,
                                 iconColor: AppTheme.info,
-                                title: 'Activity request',
-                                subtitle:
-                                    'When partner sends a plan or challenge request',
+                                title: l10n.activityRequest,
+                                subtitle: l10n.activityRequestSub,
                                 value: appState.activityRequestNotifs,
                                 onChanged: (v) => appState.updateSettings(
                                     activityRequestNotifs: v),
@@ -1177,11 +1260,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 16),
 
                           // Privacy & Account Section
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
                             child: Text(
-                              'PRIVACY & ACCOUNT',
-                              style: TextStyle(
+                              l10n.privacyAccountSection,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.8,
@@ -1216,9 +1299,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            '4-Digit App PIN Lock',
-                                            style: TextStyle(
+                                          Text(
+                                            l10n.pinLockTitle,
+                                            style: const TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w500,
                                               color: AppTheme.textPrimary,
@@ -1226,8 +1309,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           ),
                                           Text(
                                             appState.pinEnabled
-                                                ? 'Enabled · Ask for PIN when app opens'
-                                                : 'Disabled · Enable to lock app on open',
+                                                ? l10n.pinLockEnabledSub
+                                                : l10n.pinLockDisabledSub,
                                             style: const TextStyle(
                                               fontSize: 11,
                                               color: AppTheme.textMuted,
@@ -1255,7 +1338,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   icon: Icons.lock_outline_rounded,
                                   iconBg: AppTheme.secondary.withOpacity(0.10),
                                   iconColor: AppTheme.secondary,
-                                  label: 'Change 4-digit PIN',
+                                  label: l10n.changePin,
                                   onTap: () => _openPinDialog(
                                     context,
                                     appState,
@@ -1266,7 +1349,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   icon: Icons.shield_outlined,
                                   iconBg: AppTheme.success.withOpacity(0.10),
                                   iconColor: AppTheme.success,
-                                  label: 'Lock app now',
+                                  label: l10n.lockAppNow,
                                   onTap: appState.lockAppNow,
                                 ),
                               ],
@@ -1274,7 +1357,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 icon: Icons.lock_outline_rounded,
                                 iconBg: const Color(0xFF2980B9).withOpacity(0.10),
                                 iconColor: const Color(0xFF2980B9),
-                                label: 'Change password',
+                                label: l10n.changePassword,
                                 onTap: () => appState.showToast(
                                   'Password update email sent!',
                                   AppTheme.info,
@@ -1284,7 +1367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 icon: Icons.shield_outlined,
                                 iconBg: const Color(0xFFF39C12).withOpacity(0.10),
                                 iconColor: const Color(0xFFF39C12),
-                                label: 'Privacy settings',
+                                label: l10n.privacySettings,
                                 onTap: () => appState.showToast(
                                   'All couple moments are private to you & your partner',
                                   AppTheme.info,
@@ -1294,7 +1377,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 icon: Icons.download_outlined,
                                 iconBg: const Color(0xFFF3F4F6),
                                 iconColor: const Color(0xFF6B7280),
-                                label: 'Export my data',
+                                label: l10n.exportData,
                                 onTap: () => appState.showToast(
                                   'Export prepared for download!',
                                   AppTheme.success,
@@ -1306,11 +1389,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 16),
 
                           // Danger Zone Section
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
                             child: Text(
-                              'DANGER ZONE',
-                              style: TextStyle(
+                              l10n.dangerZoneSection,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: 0.8,
@@ -1324,7 +1407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 icon: Icons.logout_rounded,
                                 iconBg: AppTheme.danger.withOpacity(0.10),
                                 iconColor: AppTheme.danger,
-                                label: 'Sign out',
+                                label: l10n.signOut,
                                 labelColor: AppTheme.danger,
                                 chevronColor: AppTheme.danger.withOpacity(0.50),
                                 onTap: () => _openAccountActionDialog(
@@ -1337,7 +1420,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 icon: Icons.person_off_outlined,
                                 iconBg: AppTheme.danger.withOpacity(0.10),
                                 iconColor: AppTheme.danger,
-                                label: 'Delete account',
+                                label: l10n.deleteAccount,
                                 labelColor: AppTheme.danger,
                                 chevronColor: AppTheme.danger.withOpacity(0.50),
                                 onTap: () => _openAccountActionDialog(
@@ -1350,10 +1433,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
 
                           const SizedBox(height: 18),
-                          const Center(
+                          Center(
                             child: Text(
-                              'CoupleMadness v1.0.0 · Made with ❤️',
-                              style: TextStyle(
+                              l10n.footerTagline,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.textMuted,
                               ),

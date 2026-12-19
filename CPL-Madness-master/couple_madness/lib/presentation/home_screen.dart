@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -133,140 +134,146 @@ class _HomeScreenState extends State<HomeScreen>
     showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.16),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Delete moment?',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    Material(
-                      color: const Color(0xFFF5F5F5),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: () => Navigator.of(ctx).pop(),
-                        customBorder: const CircleBorder(),
-                        child: const SizedBox(
-                          width: 30,
-                          height: 30,
-                          child: Icon(Icons.close,
-                              color: AppTheme.textSecondary, size: 16),
+      builder: (ctx) {
+        final l10n = ctx.l10n;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.16),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.deleteMomentTitle,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'This moment will be permanently removed from your timeline.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                      Material(
+                        color: const Color(0xFFF5F5F5),
+                        shape: const CircleBorder(),
                         child: InkWell(
                           onTap: () => Navigator.of(ctx).pop(),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFFE5E7EB)),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: Icon(Icons.close,
+                                color: AppTheme.textSecondary, size: 16),
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.deleteMomentBody,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppTheme.textSecondary,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Material(
-                        color: AppTheme.danger,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            appState.deleteMoment(moment.id);
-                          },
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 11),
-                            child: Center(
+                          child: InkWell(
+                            onTap: () => Navigator.of(ctx).pop(),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                    color: const Color(0xFFE5E7EB)),
+                              ),
+                              alignment: Alignment.center,
                               child: Text(
-                                'Delete',
-                                style: TextStyle(
+                                l10n.cancel,
+                                style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                                  color: AppTheme.textPrimary,
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Material(
+                          color: AppTheme.danger,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.of(ctx).pop();
+                              appState.deleteMoment(moment.id);
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 11),
+                              child: Center(
+                                child: Text(
+                                  l10n.delete,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
   void _sendHeart(AppState appState) {
+    final l10n = context.l10n;
     final count = appState.sendDailyHeart();
     final parts = appState.connectedPartnerName.trim().split(' ');
     final partnerFirst =
-        (parts.isNotEmpty && parts.first.isNotEmpty) ? parts.first : 'Partner';
+        (parts.isNotEmpty && parts.first.isNotEmpty) ? parts.first : l10n.partner;
     _waveCtrl.forward(from: 0);
     setState(() {
-      _heartBanner = '💌 Heart Count $count times sent to $partnerFirst!';
+      _heartBanner = l10n.heartBanner(count, partnerFirst);
     });
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
@@ -277,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   String _formatAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 1) return context.l10n.justNow;
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     final days = diff.inDays;
@@ -305,6 +312,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final l10n = context.l10n;
     final scheduledPlans = appState.plans.where((p) => !p.isRequest).toList();
     final acceptedChallenges = appState.challenges
         .where((c) =>
@@ -376,22 +384,22 @@ class _HomeScreenState extends State<HomeScreen>
                                     onTap: () =>
                                         _openAddMoment(context, appState),
                                     borderRadius: BorderRadius.circular(20),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
                                           horizontal: 12, vertical: 6),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             Icons
                                                 .add_photo_alternate_outlined,
                                             color: Colors.white,
                                             size: 16,
                                           ),
-                                          SizedBox(width: 5),
+                                          const SizedBox(width: 5),
                                           Text(
-                                            'Moment',
-                                            style: TextStyle(
+                                            l10n.moment,
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
@@ -486,9 +494,9 @@ class _HomeScreenState extends State<HomeScreen>
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
-                                        "Today's Plans",
-                                        style: TextStyle(
+                                      Text(
+                                        l10n.todaysPlans,
+                                        style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: AppTheme.textPrimary,
@@ -506,7 +514,7 @@ class _HomeScreenState extends State<HomeScreen>
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 4, vertical: 2),
                                           child: Text(
-                                            'See all${pendingRequestCount > 0 ? ' ($pendingRequestCount)' : ''}',
+                                            '${l10n.seeAll}${pendingRequestCount > 0 ? ' ($pendingRequestCount)' : ''}',
                                             style: const TextStyle(
                                               color: AppTheme.primary,
                                               fontSize: 13,
@@ -582,15 +590,15 @@ class _HomeScreenState extends State<HomeScreen>
                                   color: AppTheme.primary.withOpacity(0.08),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.auto_awesome_rounded,
+                                    const Icon(Icons.auto_awesome_rounded,
                                         color: AppTheme.primary, size: 15),
-                                    SizedBox(width: 6),
+                                    const SizedBox(width: 6),
                                     Text(
-                                      'Timeline',
-                                      style: TextStyle(
+                                      l10n.timeline,
+                                      style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                         color: AppTheme.primary,
@@ -1231,6 +1239,7 @@ class _MomentCardState extends State<_MomentCard> {
     required String parentCommentId,
     required bool isReply,
   }) {
+    final l10n = context.l10n;
     final liked = item.likedByRoles.contains(widget.activeRole);
     return Padding(
       padding: EdgeInsets.only(bottom: isReply ? 8 : 10),
@@ -1315,7 +1324,7 @@ class _MomentCardState extends State<_MomentCard> {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                'Like${item.likeCount > 0 ? ' (${item.likeCount})' : ''}',
+                                '${l10n.like}${item.likeCount > 0 ? ' (${item.likeCount})' : ''}',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -1341,12 +1350,12 @@ class _MomentCardState extends State<_MomentCard> {
                           });
                         },
                         borderRadius: BorderRadius.circular(8),
-                        child: const Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
                           child: Text(
-                            'Reply',
-                            style: TextStyle(
+                            l10n.reply,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.textSecondary,
@@ -1367,6 +1376,7 @@ class _MomentCardState extends State<_MomentCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final moment = widget.moment;
     final totalComments = moment.comments.length +
         moment.comments.fold<int>(0, (sum, c) => sum + c.replies.length);
@@ -1414,7 +1424,7 @@ class _MomentCardState extends State<_MomentCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.isYou ? 'You' : 'Partner',
+                        widget.isYou ? l10n.you : l10n.partner,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -1441,10 +1451,10 @@ class _MomentCardState extends State<_MomentCard> {
                               ? BadgeStatus.warning
                               : BadgeStatus.pending,
                       label: moment.proofStatus == ProofStatus.verified
-                          ? 'Verified Done'
+                          ? l10n.verifiedDone
                           : moment.proofStatus == ProofStatus.rejected
-                              ? 'Declined'
-                              : 'Awaiting Check',
+                              ? l10n.declined
+                              : l10n.awaitingCheck,
                     ),
                   ),
                 PopupMenuButton<String>(
@@ -1466,18 +1476,18 @@ class _MomentCardState extends State<_MomentCard> {
                       widget.onDelete();
                     }
                   },
-                  itemBuilder: (ctx) => const [
+                  itemBuilder: (ctx) => [
                     PopupMenuItem<String>(
                       value: 'edit',
                       height: 40,
                       child: Row(
                         children: [
-                          Icon(Icons.edit_outlined,
+                          const Icon(Icons.edit_outlined,
                               size: 16, color: AppTheme.textSecondary),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            'Edit',
-                            style: TextStyle(
+                            ctx.l10n.edit,
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.textPrimary,
@@ -1491,12 +1501,12 @@ class _MomentCardState extends State<_MomentCard> {
                       height: 40,
                       child: Row(
                         children: [
-                          Icon(Icons.delete_outline_rounded,
+                          const Icon(Icons.delete_outline_rounded,
                               size: 16, color: AppTheme.danger),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            'Delete',
-                            style: TextStyle(
+                            ctx.l10n.delete,
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.danger,
@@ -1752,8 +1762,8 @@ class _MomentCardState extends State<_MomentCard> {
                             child: Text(
                               moment.proofStatus ==
                                       ProofStatus.pendingVerification
-                                  ? 'Review'
-                                  : 'Details',
+                                  ? l10n.review
+                                  : l10n.details,
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -1801,15 +1811,15 @@ class _MomentCardState extends State<_MomentCard> {
                                 color: AppTheme.success,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.check_circle_outline_rounded,
+                                  const Icon(Icons.check_circle_outline_rounded,
                                       size: 14, color: Colors.white),
-                                  SizedBox(width: 5),
+                                  const SizedBox(width: 5),
                                   Text(
-                                    'Verify & Accept',
-                                    style: TextStyle(
+                                    l10n.verifyAndAccept,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -1831,15 +1841,15 @@ class _MomentCardState extends State<_MomentCard> {
                                 color: AppTheme.danger.withOpacity(0.10),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.cancel_outlined,
+                                  const Icon(Icons.cancel_outlined,
                                       size: 14, color: AppTheme.danger),
-                                  SizedBox(width: 5),
+                                  const SizedBox(width: 5),
                                   Text(
-                                    'Decline Proof',
-                                    style: TextStyle(
+                                    l10n.declineProof,
+                                    style: const TextStyle(
                                       color: AppTheme.danger,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -1925,7 +1935,7 @@ class _MomentCardState extends State<_MomentCard> {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          'Reply${totalComments > 0 ? ' ($totalComments)' : ''}',
+                          '${l10n.reply}${totalComments > 0 ? ' ($totalComments)' : ''}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: _commentsOpen
@@ -1957,11 +1967,11 @@ class _MomentCardState extends State<_MomentCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (moment.comments.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        'No comments yet. Write the first comment below!',
-                        style: TextStyle(
+                        l10n.noCommentsYet,
+                        style: const TextStyle(
                             fontSize: 12, color: AppTheme.textSecondary),
                       ),
                     )
@@ -2014,7 +2024,7 @@ class _MomentCardState extends State<_MomentCard> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Replying to $_replyToAuthor',
+                            l10n.replyingTo(_replyToAuthor!),
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -2026,9 +2036,9 @@ class _MomentCardState extends State<_MomentCard> {
                               _replyParentId = null;
                               _replyToAuthor = null;
                             }),
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(
+                            child: Text(
+                              l10n.cancel,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.secondary,
@@ -2047,8 +2057,8 @@ class _MomentCardState extends State<_MomentCard> {
                           style: const TextStyle(fontSize: 12.5),
                           decoration: InputDecoration(
                             hintText: _replyToAuthor != null
-                                ? 'Reply to $_replyToAuthor...'
-                                : 'Write a comment...',
+                                ? l10n.replyTo(_replyToAuthor!)
+                                : l10n.writeCommentHint,
                             filled: true,
                             fillColor: Colors.white,
                             contentPadding: const EdgeInsets.symmetric(
@@ -2132,6 +2142,7 @@ class _MomentLightboxDialogState extends State<_MomentLightboxDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isVideo = widget.videoPath != null && widget.videoPath!.isNotEmpty;
     final total = widget.photos.length;
     return Material(
@@ -2162,10 +2173,10 @@ class _MomentLightboxDialogState extends State<_MomentLightboxDialog> {
                         ),
                         child: Text(
                           isVideo
-                              ? 'Video'
+                              ? l10n.videoLabel
                               : total > 1
                                   ? '${_index + 1} / $total'
-                                  : 'Photo',
+                                  : l10n.photoLabel,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,

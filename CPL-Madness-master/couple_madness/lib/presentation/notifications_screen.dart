@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/app_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -34,9 +35,9 @@ class NotificationsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => appState.navigate(AppRoute.home),
         ),
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
+        title: Text(
+          context.l10n.notifications,
+          style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: AppTheme.textPrimary,
@@ -46,9 +47,9 @@ class NotificationsScreen extends StatelessWidget {
           if (appState.unreadNotifCount > 0)
             TextButton(
               onPressed: appState.markAllNotificationsRead,
-              child: const Text(
-                'Mark all read',
-                style: TextStyle(
+              child: Text(
+                context.l10n.markAllRead,
+                style: const TextStyle(
                   color: AppTheme.primary,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
